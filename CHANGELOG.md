@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/cadenya/cadenya-cli/compare/v1.13.0...v1.14.0) (2026-12-08)
+
+
+### Features
+
+* tool elicitations, MCP task timeout, sub-agent events, and the 1.11.0 Go SDK ([#75](https://github.com/cadenya/cadenya-cli/issues/75)) ([42493c7](https://github.com/cadenya/cadenya-cli/commit/42493c76a8945f9e6fcc758d004a4edf23f7ed6f))
+
 ## [1.13.0](https://github.com/cadenya/cadenya-cli/compare/v1.12.1...v1.13.0) (2026-11-23)
 
 
