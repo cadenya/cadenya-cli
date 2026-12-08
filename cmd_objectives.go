@@ -256,6 +256,153 @@ func objectivesCommand() *cli.Command {
 				},
 			},
 			{
+				Name:                      "list-elicitations",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "List objective elicitations",
+				ArgsUsage:                 "<objective-id>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+					&cli.StringFlag{Name: "workspace-id"},
+					&cli.Int32Flag{Name: "limit", Usage: "Maximum number of results to return"},
+					&cli.StringFlag{Name: "cursor", Usage: "Pagination cursor from previous response"},
+					&cli.StringFlag{Name: "tool-call-id", Usage: "Filter by the tool call that is waiting on the elicitations"},
+					&cli.StringFlag{Name: "state", Usage: "Filter by elicitation state. Useful for polling the elicitations that still need a response (OBJECTIVE_ELICITATION_STATE_PENDING). (one of: OBJECTIVE_ELICITATION_STATE_UNSPECIFIED, OBJECTIVE_ELICITATION_STATE_CREATED, OBJECTIVE_ELICITATION_STATE_PENDING, OBJECTIVE_ELICITATION_STATE_RESPONDED, OBJECTIVE_ELICITATION_STATE_EXPIRED, OBJECTIVE_ELICITATION_STATE_CANCELLED)"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 1 {
+						return cli.Exit(fmt.Sprintf("expected exactly 1 positional argument(s) (<objective-id>), got %d", cmd.Args().Len()), 2)
+					}
+					if strings.TrimSpace(cmd.Args().Get(0)) == "" {
+						return cli.Exit("<objective-id> must not be empty", 2)
+					}
+					_display := displayMode(cmd, "table")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
+					if cmd.IsSet("state") && !isOneOf(cmd.String("state"), []string{"OBJECTIVE_ELICITATION_STATE_UNSPECIFIED", "OBJECTIVE_ELICITATION_STATE_CREATED", "OBJECTIVE_ELICITATION_STATE_PENDING", "OBJECTIVE_ELICITATION_STATE_RESPONDED", "OBJECTIVE_ELICITATION_STATE_EXPIRED", "OBJECTIVE_ELICITATION_STATE_CANCELLED"}) {
+						return cli.Exit(fmt.Sprintf("--state: invalid value %q (valid: OBJECTIVE_ELICITATION_STATE_UNSPECIFIED, OBJECTIVE_ELICITATION_STATE_CREATED, OBJECTIVE_ELICITATION_STATE_PENDING, OBJECTIVE_ELICITATION_STATE_RESPONDED, OBJECTIVE_ELICITATION_STATE_EXPIRED, OBJECTIVE_ELICITATION_STATE_CANCELLED)", cmd.String("state")), 2)
+					}
+					pos0 := cmd.Args().Get(0) // objective-id
+					var converted commands.ObjectivesListElicitationsConversion
+					if err := commands.ConvertObjectivesListElicitations(cmd, &converted); err != nil {
+						return err
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					page, err := client.Objectives().ListElicitations(ctx, pos0, &converted.Params)
+					if err != nil {
+						return err
+					}
+					return renderDisplay(_display, _columns, true, map[string]any{"items": page.Items, "nextCursor": page.NextCursor})
+				},
+			},
+			{
+				Name:                      "retrieve-elicitation",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "Get an objective elicitation by ID",
+				ArgsUsage:                 "<objective-id>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+					&cli.StringFlag{Name: "workspace-id"},
+					&cli.StringFlag{Name: "elicitation-id", Usage: "Required. The ID of the elicitation to retrieve"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 1 {
+						return cli.Exit(fmt.Sprintf("expected exactly 1 positional argument(s) (<objective-id>), got %d", cmd.Args().Len()), 2)
+					}
+					if strings.TrimSpace(cmd.Args().Get(0)) == "" {
+						return cli.Exit("<objective-id> must not be empty", 2)
+					}
+					_display := displayMode(cmd, "table")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
+					_missing := []string{}
+					if !cmd.IsSet("elicitation-id") {
+						_missing = append(_missing, "--elicitation-id")
+					}
+					if len(_missing) > 0 {
+						return cli.Exit("required flag(s) not set: "+strings.Join(_missing, ", "), 2)
+					}
+					pos0 := cmd.Args().Get(0) // objective-id
+					var converted commands.ObjectivesRetrieveElicitationConversion
+					if err := commands.ConvertObjectivesRetrieveElicitation(cmd, &converted); err != nil {
+						return err
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					out, err := client.Objectives().RetrieveElicitation(ctx, pos0, &converted.Params)
+					if err != nil {
+						return err
+					}
+					return renderDisplay(_display, _columns, false, out)
+				},
+			},
+			{
+				Name:                      "respond-to-elicitation",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "Respond to an elicitation",
+				ArgsUsage:                 "<objective-id>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+					&cli.StringFlag{Name: "workspace-id"},
+					&cli.StringFlag{Name: "elicitation-id", Usage: "Required. The ID of the elicitation to respond to"},
+					&cli.StringFlag{Name: "action", Usage: "Required. The responder's choice. One of: accept, decline, cancel."},
+					&cli.StringSliceFlag{Name: "content", Usage: "The input to submit. Required when action is ELICITATION_ACTION_ACCEPT and must match the elicitation's requested schema. Must be unset for any other action. KEY=VALUE, KEY:=JSON, or a YAML/JSON document (repeatable)."},
+					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
+					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
+					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 1 {
+						return cli.Exit(fmt.Sprintf("expected exactly 1 positional argument(s) (<objective-id>), got %d", cmd.Args().Len()), 2)
+					}
+					if strings.TrimSpace(cmd.Args().Get(0)) == "" {
+						return cli.Exit("<objective-id> must not be empty", 2)
+					}
+					_display := displayMode(cmd, "table")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
+					_missing := []string{}
+					if !cmd.IsSet("elicitation-id") {
+						_missing = append(_missing, "--elicitation-id")
+					}
+					if len(_missing) > 0 {
+						return cli.Exit("required flag(s) not set: "+strings.Join(_missing, ", "), 2)
+					}
+					_stdinInputs := []string{cmd.String("file")}
+					_stdinInputs = append(_stdinInputs, cmd.StringSlice("content")...)
+					if err := stdinBudget(_stdinInputs); err != nil {
+						return cli.Exit(err.Error(), 2)
+					}
+					pos0 := cmd.Args().Get(0) // objective-id
+					var converted commands.ObjectivesRespondToElicitationConversion
+					if err := commands.ConvertObjectivesRespondToElicitation(cmd, &converted); err != nil {
+						return err
+					}
+					if cmd.Bool("dry-run") {
+						return printDocument(_display, converted.Body)
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					out, err := client.Objectives().RespondToElicitation(ctx, pos0, &converted.Params)
+					if err != nil {
+						return err
+					}
+					return renderDisplay(_display, _columns, false, out)
+				},
+			},
+			{
 				Name:                      "list-events",
 				DisableSliceFlagSeparator: true,
 				Usage:                     "List objective events",
@@ -544,7 +691,7 @@ func objectivesCommand() *cli.Command {
 					&cli.StringFlag{Name: "cursor", Usage: "Pagination cursor from previous response"},
 					&cli.StringFlag{Name: "status", Usage: "Filter by tool call status (one of: TOOL_CALL_STATUS_UNSPECIFIED, TOOL_CALL_STATUS_AUTO_APPROVED, TOOL_CALL_STATUS_WAITING_FOR_APPROVAL, TOOL_CALL_STATUS_APPROVED, TOOL_CALL_STATUS_DENIED)"},
 					&cli.BoolFlag{Name: "include-info", Usage: "When set to true you may use more of your alloted API rate-limit"},
-					&cli.StringFlag{Name: "execution-status", Usage: "Filter by tool call execution status. Useful for reverse-harness polling of bare tool calls waiting for externally supplied content… (one of: TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED, TOOL_CALL_EXECUTION_STATUS_PENDING, TOOL_CALL_EXECUTION_STATUS_RUNNING, TOOL_CALL_EXECUTION_STATUS_COMPLETED, TOOL_CALL_EXECUTION_STATUS_ERRORED, TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT, TOOL_CALL_EXECUTION_STATUS_INTERRUPTED)"},
+					&cli.StringFlag{Name: "execution-status", Usage: "Filter by tool call execution status. Useful for reverse-harness polling of bare tool calls waiting for externally supplied content… (one of: TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED, TOOL_CALL_EXECUTION_STATUS_PENDING, TOOL_CALL_EXECUTION_STATUS_RUNNING, TOOL_CALL_EXECUTION_STATUS_COMPLETED, TOOL_CALL_EXECUTION_STATUS_ERRORED, TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT, TOOL_CALL_EXECUTION_STATUS_INTERRUPTED, TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT, TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK)"},
 					&cli.StringFlag{Name: "labels", Usage: "Filters by metadata labels. Comma-separated key=value pairs, e.g. \"env=prod,team=ai\". A resource matches only if every pair matches exactly (AND semantics)."},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
@@ -562,8 +709,8 @@ func objectivesCommand() *cli.Command {
 					if cmd.IsSet("status") && !isOneOf(cmd.String("status"), []string{"TOOL_CALL_STATUS_UNSPECIFIED", "TOOL_CALL_STATUS_AUTO_APPROVED", "TOOL_CALL_STATUS_WAITING_FOR_APPROVAL", "TOOL_CALL_STATUS_APPROVED", "TOOL_CALL_STATUS_DENIED"}) {
 						return cli.Exit(fmt.Sprintf("--status: invalid value %q (valid: TOOL_CALL_STATUS_UNSPECIFIED, TOOL_CALL_STATUS_AUTO_APPROVED, TOOL_CALL_STATUS_WAITING_FOR_APPROVAL, TOOL_CALL_STATUS_APPROVED, TOOL_CALL_STATUS_DENIED)", cmd.String("status")), 2)
 					}
-					if cmd.IsSet("execution-status") && !isOneOf(cmd.String("execution-status"), []string{"TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED", "TOOL_CALL_EXECUTION_STATUS_PENDING", "TOOL_CALL_EXECUTION_STATUS_RUNNING", "TOOL_CALL_EXECUTION_STATUS_COMPLETED", "TOOL_CALL_EXECUTION_STATUS_ERRORED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT", "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED"}) {
-						return cli.Exit(fmt.Sprintf("--execution-status: invalid value %q (valid: TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED, TOOL_CALL_EXECUTION_STATUS_PENDING, TOOL_CALL_EXECUTION_STATUS_RUNNING, TOOL_CALL_EXECUTION_STATUS_COMPLETED, TOOL_CALL_EXECUTION_STATUS_ERRORED, TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT, TOOL_CALL_EXECUTION_STATUS_INTERRUPTED)", cmd.String("execution-status")), 2)
+					if cmd.IsSet("execution-status") && !isOneOf(cmd.String("execution-status"), []string{"TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED", "TOOL_CALL_EXECUTION_STATUS_PENDING", "TOOL_CALL_EXECUTION_STATUS_RUNNING", "TOOL_CALL_EXECUTION_STATUS_COMPLETED", "TOOL_CALL_EXECUTION_STATUS_ERRORED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT", "TOOL_CALL_EXECUTION_STATUS_INTERRUPTED", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT", "TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK"}) {
+						return cli.Exit(fmt.Sprintf("--execution-status: invalid value %q (valid: TOOL_CALL_EXECUTION_STATUS_UNSPECIFIED, TOOL_CALL_EXECUTION_STATUS_PENDING, TOOL_CALL_EXECUTION_STATUS_RUNNING, TOOL_CALL_EXECUTION_STATUS_COMPLETED, TOOL_CALL_EXECUTION_STATUS_ERRORED, TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_CONTENT, TOOL_CALL_EXECUTION_STATUS_INTERRUPTED, TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_INPUT, TOOL_CALL_EXECUTION_STATUS_WAITING_FOR_TASK)", cmd.String("execution-status")), 2)
 					}
 					pos0 := cmd.Args().Get(0) // objective-id
 					var converted commands.ObjectivesListToolCallsConversion
