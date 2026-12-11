@@ -267,7 +267,7 @@ cadenya agents list [--workspace-id <value>] [--limit <value>] [--cursor <value>
 Create a new agent
 
 ```sh
-cadenya agents create [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--description <value>] [--webhook-events-url <value>] [--variation-selection-mode <random|weighted>] [--system-prompt-data-schema KEY=VALUE|<doc>]... [--output-definition KEY=VALUE|<doc>]... [--enable-episodic-memory[=true|false]] [--episodic-memory-ttl <value>] [--always-include-subject-memories[=true|false]] [--default-variation-name <value>] [--default-variation-external-id <value>] [--default-variation-label KEY=VALUE]... [--default-variation-system-prompt-template <value>] [--default-variation-discovery-max-tools <value>] [--default-variation-discovery-hint <value>]... [--default-variation-constraints-max-tool-calls <value>] [--default-variation-constraints-max-sub-objectives <value>] [--default-variation-constraints-inactivity-timeout <value>] [--default-variation-description <value>] [--default-variation-model-id <value>] [--default-variation-model-temperature <value>] [--default-variation-model-top-p <value>] [--default-variation-model-top-k <value>] [--default-variation-model-stop-sequence <value>]... [--default-variation-model-max-output-tokens <value>] [--default-variation-model-reasoning-effort <none|low|medium|high>] [--default-variation-model-caching-enabled[=true|false]] [--default-variation-model-streaming-enabled[=true|false]] [--default-variation-compaction-trigger-threshold <value>] [--default-variation-compaction-summarization-instructions <value>] [--default-variation-compaction-tool-result-clearing-preserve-recent-results <value>] [--default-variation-first-user-message-template <value>] [--default-variation-assignment <doc>]... [--default-variation-memory-layer-assignment k=v,...|<doc>]... [--default-variation-sub-agent-events <none|interactive|all>] [-f <doc>] [--dry-run]
+cadenya agents create [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--description <value>] [--webhook-events-url <value>] [--variation-selection-mode <random|weighted>] [--system-prompt-data-schema KEY=VALUE|<doc>]... [--output-definition KEY=VALUE|<doc>]... [--enable-episodic-memory[=true|false]] [--episodic-memory-ttl <value>] [--always-include-subject-memories[=true|false]] [--default-variation-name <value>] [--default-variation-external-id <value>] [--default-variation-label KEY=VALUE]... [--default-variation-system-prompt-template <value>] [--default-variation-discovery-max-tools <value>] [--default-variation-discovery-hint <value>]... [--default-variation-constraints-max-tool-calls <value>] [--default-variation-constraints-max-sub-objectives <value>] [--default-variation-constraints-inactivity-timeout <value>] [--default-variation-description <value>] [--default-variation-model-id <value>] [--default-variation-model-temperature <value>] [--default-variation-model-top-p <value>] [--default-variation-model-top-k <value>] [--default-variation-model-stop-sequence <value>]... [--default-variation-model-max-output-tokens <value>] [--default-variation-model-reasoning-effort <none|low|medium|high>] [--default-variation-model-caching-enabled[=true|false]] [--default-variation-model-streaming-enabled[=true|false]] [--default-variation-compaction-trigger-threshold <value>] [--default-variation-compaction-summarization-instructions <value>] [--default-variation-compaction-tool-result-clearing-preserve-recent-results <value>] [--default-variation-first-user-message-template <value>] [--default-variation-assignment <doc>]... [--default-variation-sub-agent-events <none|interactive|all>] [--default-variation-skill-assignment k=v,...|<doc>]... [-f <doc>] [--dry-run]
 ```
 List feedback for an agent
 
@@ -358,6 +358,34 @@ Resume a schedule
 cadenya agents schedules resume <agent-id> <id> [--workspace-id <value>]
 ```
 
+## cadenya agents skills
+
+List skills
+
+```sh
+cadenya agents skills list <agent-id> [--workspace-id <value>] [--limit <value>] [--cursor <value>] [--key <value>] [--query <value>] [--labels <value>] [--sort-order <value>]
+```
+Create a new skill
+
+```sh
+cadenya agents skills create <agent-id> [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... --key <value> --description <value> [--frontmatter-license <value>] [--frontmatter-compatibility <value>] [--frontmatter-metadata KEY=VALUE]... --content <value> [-f <doc>] [--dry-run]
+```
+Get a skill by ID
+
+```sh
+cadenya agents skills retrieve <agent-id> <id> [--workspace-id <value>]
+```
+Delete a skill
+
+```sh
+cadenya agents skills delete <agent-id> <id> [--workspace-id <value>]
+```
+Update a skill
+
+```sh
+cadenya agents skills update <agent-id> <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--key <value>] [--description <value>] [--frontmatter-license <value>] [--frontmatter-compatibility <value>] [--frontmatter-metadata KEY=VALUE]... [--content <value>] [--update-mask <value>] [-f <doc>] [--dry-run]
+```
+
 ## cadenya agents variations
 
 List variations
@@ -368,7 +396,7 @@ cadenya agents variations list <agent-id> [--workspace-id <value>] [--limit <val
 Create a new variation
 
 ```sh
-cadenya agents variations create <agent-id> [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--system-prompt-template <value>] [--discovery-max-tools <value>] [--discovery-hint <value>]... [--constraints-max-tool-calls <value>] [--constraints-max-sub-objectives <value>] [--constraints-inactivity-timeout <value>] [--description <value>] [--model-id <value>] [--model-temperature <value>] [--model-top-p <value>] [--model-top-k <value>] [--model-stop-sequence <value>]... [--model-max-output-tokens <value>] [--model-reasoning-effort <none|low|medium|high>] [--model-caching-enabled[=true|false]] [--model-streaming-enabled[=true|false]] [--compaction-trigger-threshold <value>] [--compaction-summarization-instructions <value>] [--compaction-tool-result-clearing-preserve-recent-results <value>] [--first-user-message-template <value>] [--assignment <doc>]... [--memory-layer-assignment k=v,...|<doc>]... [--sub-agent-events <none|interactive|all>] [-f <doc>] [--dry-run]
+cadenya agents variations create <agent-id> [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--system-prompt-template <value>] [--discovery-max-tools <value>] [--discovery-hint <value>]... [--constraints-max-tool-calls <value>] [--constraints-max-sub-objectives <value>] [--constraints-inactivity-timeout <value>] [--description <value>] [--model-id <value>] [--model-temperature <value>] [--model-top-p <value>] [--model-top-k <value>] [--model-stop-sequence <value>]... [--model-max-output-tokens <value>] [--model-reasoning-effort <none|low|medium|high>] [--model-caching-enabled[=true|false]] [--model-streaming-enabled[=true|false]] [--compaction-trigger-threshold <value>] [--compaction-summarization-instructions <value>] [--compaction-tool-result-clearing-preserve-recent-results <value>] [--first-user-message-template <value>] [--assignment <doc>]... [--sub-agent-events <none|interactive|all>] [--skill-assignment k=v,...|<doc>]... [-f <doc>] [--dry-run]
 ```
 Get a variation by ID
 
@@ -383,32 +411,32 @@ cadenya agents variations delete <agent-id> <id> [--workspace-id <value>]
 Update a variation
 
 ```sh
-cadenya agents variations update <agent-id> <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--system-prompt-template <value>] [--discovery-max-tools <value>] [--discovery-hint <value>]... [--constraints-max-tool-calls <value>] [--constraints-max-sub-objectives <value>] [--constraints-inactivity-timeout <value>] [--description <value>] [--model-id <value>] [--model-temperature <value>] [--model-top-p <value>] [--model-top-k <value>] [--model-stop-sequence <value>]... [--model-max-output-tokens <value>] [--model-reasoning-effort <none|low|medium|high>] [--model-caching-enabled[=true|false]] [--model-streaming-enabled[=true|false]] [--compaction-trigger-threshold <value>] [--compaction-summarization-instructions <value>] [--compaction-tool-result-clearing-preserve-recent-results <value>] [--first-user-message-template <value>] [--assignment <doc>]... [--memory-layer-assignment k=v,...|<doc>]... [--sub-agent-events <none|interactive|all>] [--update-mask <value>] [-f <doc>] [--dry-run]
+cadenya agents variations update <agent-id> <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--system-prompt-template <value>] [--discovery-max-tools <value>] [--discovery-hint <value>]... [--constraints-max-tool-calls <value>] [--constraints-max-sub-objectives <value>] [--constraints-inactivity-timeout <value>] [--description <value>] [--model-id <value>] [--model-temperature <value>] [--model-top-p <value>] [--model-top-k <value>] [--model-stop-sequence <value>]... [--model-max-output-tokens <value>] [--model-reasoning-effort <none|low|medium|high>] [--model-caching-enabled[=true|false]] [--model-streaming-enabled[=true|false]] [--compaction-trigger-threshold <value>] [--compaction-summarization-instructions <value>] [--compaction-tool-result-clearing-preserve-recent-results <value>] [--first-user-message-template <value>] [--assignment <doc>]... [--sub-agent-events <none|interactive|all>] [--skill-assignment k=v,...|<doc>]... [--update-mask <value>] [-f <doc>] [--dry-run]
 ```
 Add an assignment to a variation
 
 ```sh
 cadenya agents variations add-assignment <agent-id> <variation-id> [--workspace-id <value>] --type <tool-id|tool-set-id|sub-agent-id|agent-pool-id> [--tool-id <value>] [--tool-set-id <value>] [--sub-agent-id <value>] [--agent-pool-id <value>] [-f <doc>] [--dry-run]
 ```
-Attach a memory layer to a variation
+Assign a skill to a variation
 
 ```sh
-cadenya agents variations add-memory-layer <agent-id> <variation-id> [--workspace-id <value>] --memory-layer-id <value> [--position <value>] [-f <doc>] [--dry-run]
+cadenya agents variations add-skill <agent-id> <variation-id> [--workspace-id <value>] --skill-id <value> [--execution <inline|sub-agent>] [-f <doc>] [--dry-run]
 ```
 Remove an assignment from a variation
 
 ```sh
 cadenya agents variations remove-assignment <agent-id> <variation-id> [--workspace-id <value>] --type <tool-id|tool-set-id|sub-agent-id|agent-pool-id> [--tool-id <value>] [--tool-set-id <value>] [--sub-agent-id <value>] [--agent-pool-id <value>] [-f <doc>] [--dry-run]
 ```
-Remove a memory layer assignment from a variation
+Remove a skill assignment from a variation
 
 ```sh
-cadenya agents variations remove-memory-layer <agent-id> <variation-id> [--workspace-id <value>] --memory-layer-id <value> [-f <doc>] [--dry-run]
+cadenya agents variations remove-skill <agent-id> <variation-id> [--workspace-id <value>] --skill-id <value> [-f <doc>] [--dry-run]
 ```
-Update a variation's memory layer assignment
+Update a variation's skill assignment
 
 ```sh
-cadenya agents variations update-memory-layer <agent-id> <variation-id> [--workspace-id <value>] --memory-layer-id <value> --position <value> [-f <doc>] [--dry-run]
+cadenya agents variations update-skill <agent-id> <variation-id> [--workspace-id <value>] --skill-id <value> --execution <inline|sub-agent> [-f <doc>] [--dry-run]
 ```
 
 ## cadenya ai-provider-keys
@@ -482,12 +510,12 @@ cadenya models swap-on-variations [--workspace-id <value>] [--model-swap k=v,...
 List memory layers
 
 ```sh
-cadenya memory-layers list [--workspace-id <value>] [--limit <value>] [--cursor <value>] [--prefix <value>] [--query <value>] [--type <value>] [--agent-id <value>] [--episodic-key-prefix <value>] [--labels <value>] [--tenant-id <value>] [--subject-id <value>] [--sort-order <value>] [--include-info[=true|false]]
+cadenya memory-layers list [--workspace-id <value>] [--limit <value>] [--cursor <value>] [--prefix <value>] [--query <value>] [--agent-id <value>] [--episodic-key-prefix <value>] [--labels <value>] [--tenant-id <value>] [--subject-id <value>] [--sort-order <value>] [--include-info[=true|false]]
 ```
 Create a new memory layer
 
 ```sh
-cadenya memory-layers create [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... --type <episodic|skills> [--description <value>] [--tenant-id <value>] [--tenant-name <value>] [--subject-id <value>] [--subject-name <value>] [-f <doc>] [--dry-run]
+cadenya memory-layers create [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--description <value>] --agent-id <value> [--episodic-key <value>] [--tenant-id <value>] [--tenant-name <value>] [--subject-id <value>] [--subject-name <value>] [-f <doc>] [--dry-run]
 ```
 Get a memory layer by ID
 
@@ -502,7 +530,7 @@ cadenya memory-layers delete <id> [--workspace-id <value>]
 Update a memory layer
 
 ```sh
-cadenya memory-layers update <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--type <episodic|skills>] [--description <value>] [--update-mask <value>] [-f <doc>] [--dry-run]
+cadenya memory-layers update <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--description <value>] [--agent-id <value>] [--episodic-key <value>] [--update-mask <value>] [-f <doc>] [--dry-run]
 ```
 
 ## cadenya memory-layers entries
@@ -543,7 +571,7 @@ cadenya objectives list [--workspace-id <value>] [--limit <value>] [--cursor <va
 Create a new objective
 
 ```sh
-cadenya objectives create [--workspace-id <value>] --agent-id <value> [--variation-id <value>] [--label KEY=VALUE]... [--external-id <value>] [--system-prompt-data KEY=VALUE|<doc>]... [--first-user-message <value>] [--secret k=v,...|<doc>]... [--memory-cascade k=v,...|<doc>]... [--first-user-message-data KEY=VALUE|<doc>]... [--episodic-memory-key <value>] [--tenant-id <value>] [--tenant-name <value>] [--subject-id <value>] [--subject-name <value>] [--pinned-parameter KEY=VALUE]... [--client-tools-definition <doc>]... [--system-prompt <value>] [-f <doc>] [--dry-run]
+cadenya objectives create [--workspace-id <value>] --agent-id <value> [--variation-id <value>] [--label KEY=VALUE]... [--external-id <value>] [--system-prompt-data KEY=VALUE|<doc>]... [--first-user-message <value>] [--secret k=v,...|<doc>]... [--memory-cascade k=v,...|<doc>]... [--first-user-message-data KEY=VALUE|<doc>]... [--episodic-memory-key <value>] [--tenant-id <value>] [--tenant-name <value>] [--subject-id <value>] [--subject-name <value>] [--pinned-parameter KEY=VALUE]... [--client-tools-definition <doc>]... [--system-prompt <value>] [--sub-agent-inheritance <none|direct|all>] [-f <doc>] [--dry-run]
 ```
 Get an objective by ID
 
@@ -605,6 +633,16 @@ Remove a queued action
 ```sh
 cadenya objectives remove-queued-action <objective-id> [--workspace-id <value>] --queued-action-id <value>
 ```
+List objective skills
+
+```sh
+cadenya objectives list-skills <objective-id> [--workspace-id <value>] [--limit <value>] [--cursor <value>]
+```
+Get an objective skill
+
+```sh
+cadenya objectives retrieve-skill <objective-id> <skill-id> [--workspace-id <value>]
+```
 List objective tool calls
 
 ```sh
@@ -658,7 +696,7 @@ cadenya objectives interrupt <objective-id> [--workspace-id <value>]
 Create an objective and stream its events
 
 ```sh
-cadenya objectives create-and-stream [--workspace-id <value>] --agent-id <value> [--variation-id <value>] [--label KEY=VALUE]... --external-id <value> [--system-prompt-data KEY=VALUE|<doc>]... [--first-user-message <value>] [--secret k=v,...|<doc>]... [--memory-cascade k=v,...|<doc>]... [--first-user-message-data KEY=VALUE|<doc>]... [--episodic-memory-key <value>] [--tenant-id <value>] [--tenant-name <value>] [--subject-id <value>] [--subject-name <value>] [--pinned-parameter KEY=VALUE]... [--client-tools-definition <doc>]... [--system-prompt <value>] [--include-deltas[=true|false]] [-f <doc>] [--dry-run] [--last-event-id <id>]
+cadenya objectives create-and-stream [--workspace-id <value>] --agent-id <value> [--variation-id <value>] [--label KEY=VALUE]... --external-id <value> [--system-prompt-data KEY=VALUE|<doc>]... [--first-user-message <value>] [--secret k=v,...|<doc>]... [--memory-cascade k=v,...|<doc>]... [--first-user-message-data KEY=VALUE|<doc>]... [--episodic-memory-key <value>] [--tenant-id <value>] [--tenant-name <value>] [--subject-id <value>] [--subject-name <value>] [--pinned-parameter KEY=VALUE]... [--client-tools-definition <doc>]... [--system-prompt <value>] [--sub-agent-inheritance <none|direct|all>] [--include-deltas[=true|false]] [-f <doc>] [--dry-run] [--last-event-id <id>]
 ```
 
 ## cadenya tool-search
@@ -702,7 +740,7 @@ cadenya tool-sets list [--workspace-id <value>] [--limit <value>] [--cursor <val
 Create a new tool set
 
 ```sh
-cadenya tool-sets create [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--description <value>] --adapter <mcp|http|openapi|bare> [--mcp-url <value>] [--mcp-header KEY=VALUE]... [--mcp-include-tools-filter <doc>]... [--mcp-include-tools-operator <and|or>] [--mcp-exclude-tools-filter <doc>]... [--mcp-exclude-tools-operator <and|or>] [--mcp-tool-approvals <always|only>] [--mcp-tool-approvals-always[=true|false]] [--mcp-tool-approvals-only-filter <doc>]... [--mcp-tool-approvals-only-operator <and|or>] [--mcp-just-in-time-enabled[=true|false]] [--mcp-just-in-time-fail-objective-on-tool-list-error[=true|false]] [--mcp-elicitation-timeout <value>] [--mcp-task-timeout <value>] [--http-base-url <value>] [--http-header KEY=VALUE]... [--openapi <url|upload-id>] [--openapi-url <value>] [--openapi-header KEY=VALUE]... [--openapi-include-tools-filter <doc>]... [--openapi-include-tools-operator <and|or>] [--openapi-exclude-tools-filter <doc>]... [--openapi-exclude-tools-operator <and|or>] [--openapi-tool-approvals <always|only>] [--openapi-tool-approvals-always[=true|false]] [--openapi-tool-approvals-only-filter <doc>]... [--openapi-tool-approvals-only-operator <and|or>] [--openapi-base-url <value>] [--openapi-server-name <value>] [--openapi-upload-id <value>] [--bare-content-timeout <value>] [--secret k=v,...|<doc>]... [-f <doc>] [--dry-run]
+cadenya tool-sets create [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--description <value>] --adapter <mcp|http|openapi|bare> [--mcp-url <value>] [--mcp-header KEY=VALUE]... [--mcp-include-tools-filter <doc>]... [--mcp-include-tools-operator <and|or>] [--mcp-exclude-tools-filter <doc>]... [--mcp-exclude-tools-operator <and|or>] [--mcp-tool-approvals <always|only>] [--mcp-tool-approvals-always[=true|false]] [--mcp-tool-approvals-only-filter <doc>]... [--mcp-tool-approvals-only-operator <and|or>] [--mcp-just-in-time-enabled[=true|false]] [--mcp-just-in-time-fail-objective-on-tool-list-error[=true|false]] [--mcp-elicitation-timeout <value>] [--mcp-task-timeout <value>] [--mcp-skills-enabled[=true|false]] [--http-base-url <value>] [--http-header KEY=VALUE]... [--openapi <url|upload-id>] [--openapi-url <value>] [--openapi-header KEY=VALUE]... [--openapi-include-tools-filter <doc>]... [--openapi-include-tools-operator <and|or>] [--openapi-exclude-tools-filter <doc>]... [--openapi-exclude-tools-operator <and|or>] [--openapi-tool-approvals <always|only>] [--openapi-tool-approvals-always[=true|false]] [--openapi-tool-approvals-only-filter <doc>]... [--openapi-tool-approvals-only-operator <and|or>] [--openapi-base-url <value>] [--openapi-server-name <value>] [--openapi-upload-id <value>] [--bare-content-timeout <value>] [--secret k=v,...|<doc>]... [-f <doc>] [--dry-run]
 ```
 Get a tool set by ID
 
@@ -717,7 +755,7 @@ cadenya tool-sets delete <id> [--workspace-id <value>]
 Update a tool set
 
 ```sh
-cadenya tool-sets update <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--description <value>] [--adapter <mcp|http|openapi|bare>] [--mcp-url <value>] [--mcp-header KEY=VALUE]... [--mcp-include-tools-filter <doc>]... [--mcp-include-tools-operator <and|or>] [--mcp-exclude-tools-filter <doc>]... [--mcp-exclude-tools-operator <and|or>] [--mcp-tool-approvals <always|only>] [--mcp-tool-approvals-always[=true|false]] [--mcp-tool-approvals-only-filter <doc>]... [--mcp-tool-approvals-only-operator <and|or>] [--mcp-just-in-time-enabled[=true|false]] [--mcp-just-in-time-fail-objective-on-tool-list-error[=true|false]] [--mcp-elicitation-timeout <value>] [--mcp-task-timeout <value>] [--http-base-url <value>] [--http-header KEY=VALUE]... [--openapi <url|upload-id>] [--openapi-url <value>] [--openapi-header KEY=VALUE]... [--openapi-include-tools-filter <doc>]... [--openapi-include-tools-operator <and|or>] [--openapi-exclude-tools-filter <doc>]... [--openapi-exclude-tools-operator <and|or>] [--openapi-tool-approvals <always|only>] [--openapi-tool-approvals-always[=true|false]] [--openapi-tool-approvals-only-filter <doc>]... [--openapi-tool-approvals-only-operator <and|or>] [--openapi-base-url <value>] [--openapi-server-name <value>] [--openapi-upload-id <value>] [--bare-content-timeout <value>] [--secret k=v,...|<doc>]... [--update-mask <value>] [-f <doc>] [--dry-run]
+cadenya tool-sets update <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--description <value>] [--adapter <mcp|http|openapi|bare>] [--mcp-url <value>] [--mcp-header KEY=VALUE]... [--mcp-include-tools-filter <doc>]... [--mcp-include-tools-operator <and|or>] [--mcp-exclude-tools-filter <doc>]... [--mcp-exclude-tools-operator <and|or>] [--mcp-tool-approvals <always|only>] [--mcp-tool-approvals-always[=true|false]] [--mcp-tool-approvals-only-filter <doc>]... [--mcp-tool-approvals-only-operator <and|or>] [--mcp-just-in-time-enabled[=true|false]] [--mcp-just-in-time-fail-objective-on-tool-list-error[=true|false]] [--mcp-elicitation-timeout <value>] [--mcp-task-timeout <value>] [--mcp-skills-enabled[=true|false]] [--http-base-url <value>] [--http-header KEY=VALUE]... [--openapi <url|upload-id>] [--openapi-url <value>] [--openapi-header KEY=VALUE]... [--openapi-include-tools-filter <doc>]... [--openapi-include-tools-operator <and|or>] [--openapi-exclude-tools-filter <doc>]... [--openapi-exclude-tools-operator <and|or>] [--openapi-tool-approvals <always|only>] [--openapi-tool-approvals-always[=true|false]] [--openapi-tool-approvals-only-filter <doc>]... [--openapi-tool-approvals-only-operator <and|or>] [--openapi-base-url <value>] [--openapi-server-name <value>] [--openapi-upload-id <value>] [--bare-content-timeout <value>] [--secret k=v,...|<doc>]... [--update-mask <value>] [-f <doc>] [--dry-run]
 ```
 Archive a tool set
 
@@ -808,6 +846,26 @@ cadenya tool-sets secrets update <tool-set-id> <id> [--workspace-id <value>] [--
 
 ## cadenya tool-sets tools
 
+List a tool set's skills
+
+```sh
+cadenya tool-sets tools list-set-skills [--workspace-id <value>] --tool-set-id <value> [--limit <value>] [--cursor <value>] [--query <value>] [--states <value>]... [--sort-order <value>]
+```
+Get a tool set's skill
+
+```sh
+cadenya tool-sets tools retrieve-set-skill <id> [--workspace-id <value>] --tool-set-id <value>
+```
+Omit a tool set's skill
+
+```sh
+cadenya tool-sets tools omit-set-skill <id> [--workspace-id <value>] --tool-set-id <value>
+```
+Restore a tool set's skill
+
+```sh
+cadenya tool-sets tools restore-set-skill <id> [--workspace-id <value>] --tool-set-id <value>
+```
 List tools
 
 ```sh
@@ -867,7 +925,7 @@ cadenya widget-sessions list [--workspace-id <value>] [--limit <value>] [--curso
 Create a widget session
 
 ```sh
-cadenya widget-sessions create [--workspace-id <value>] [--label KEY=VALUE]... [--external-id <value>] --widget-id <value> --tenant-id <value> [--tenant-name <value>] --subject-id <value> [--subject-name <value>] [--expires-at <value>] [--pinned-parameter KEY=VALUE]... [--secret k=v,...|<doc>]... [-f <doc>] [--dry-run]
+cadenya widget-sessions create [--workspace-id <value>] [--label KEY=VALUE]... [--external-id <value>] --widget-id <value> --tenant-id <value> [--tenant-name <value>] --subject-id <value> [--subject-name <value>] [--expires-at <value>] [--pinned-parameter KEY=VALUE]... [--sub-agent-inheritance <none|direct|all>] [--secret k=v,...|<doc>]... [-f <doc>] [--dry-run]
 ```
 Delete all of a tenant's widget sessions
 

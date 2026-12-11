@@ -30,13 +30,15 @@ const (
 	MemoryLayer Kind = "memoryLayer"
 	MemoryEntry Kind = "memoryEntry"
 	Agent       Kind = "agent"
+	Skill       Kind = "agentSkill"
 	Variation   Kind = "agentVariation"
 	Widget      Kind = "widget"
 )
 
-// Order is dependency order: variations assign tools, memory layers, and
-// agents, and widgets bind an agent and optionally pin one of its variations.
-var Order = []Kind{ToolSet, Tool, MemoryLayer, MemoryEntry, Agent, Variation, Widget}
+// Order is dependency order: skills and memory layers belong to an agent,
+// variations assign tools, agents, and their agent's skills, and widgets bind
+// an agent and optionally pin one of its variations.
+var Order = []Kind{ToolSet, Tool, Agent, Skill, MemoryLayer, MemoryEntry, Variation, Widget}
 
 // Agent lifecycle states a bundle can request. Omitted leaves the state alone.
 const (
@@ -50,6 +52,15 @@ type MemoryEntrySpec struct {
 	Key         string  `json:"key"`
 	Description *string `json:"description,omitempty"`
 	Content     *string `json:"content,omitempty"`
+}
+
+// SkillSpec is the YAML shape of an agent skill. The API takes the body
+// beside the spec, and stores it separately.
+type SkillSpec struct {
+	Key         string                    `json:"key"`
+	Description string                    `json:"description"`
+	Frontmatter *cadenya.SkillFrontmatter `json:"frontmatter,omitempty"`
+	Content     *string                   `json:"content,omitempty"`
 }
 
 // Key identifies a resource within a bundle: its kind, its external ID, and

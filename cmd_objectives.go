@@ -80,7 +80,7 @@ func objectivesCommand() *cli.Command {
 					&cli.StringFlag{Name: "external-id", Usage: "External ID for the operation (e.g., a workflow ID from an external system)."},
 					&cli.StringSliceFlag{Name: "system-prompt-data", Usage: "Arbitrary data rendered into the selected variation's system_prompt_template (liquid) to produce the objective's system prompt. If the agent has a…. KEY=VALUE, KEY:=JSON, or a YAML/JSON document (repeatable)."},
 					&cli.StringFlag{Name: "first-user-message", Usage: "Optional explicit first user message for the LLM chat history. When not set, the selected variation's first_user_message_template is rendered with…."},
-					&cli.StringSliceFlag{Name: "secret", Usage: "Secrets that can be used in the headers for tool calls using the secret interpolation format. key=value,... over name, value (repeatable; or a document). NAME=VALUE is also accepted."},
+					&cli.StringSliceFlag{Name: "secret", Usage: "Secrets that can be used in the headers for tool calls using the secret interpolation format. key=value,... over name, value, sub-agent-inheritance (repeatable; or a document)."},
 					&cli.StringSliceFlag{Name: "memory-cascade", Usage: "Memory layers/entries layered over the baseline cascade inherited from the selected variation — element-level rules over inherited styles, in CSS terms.…. key=value,... over memory-layer-id, memory-entry-id (repeatable; or a document)."},
 					&cli.StringSliceFlag{Name: "first-user-message-data", Usage: "Arbitrary data rendered into the selected variation's first_user_message_template (liquid) to produce the first user message. Separate from…. KEY=VALUE, KEY:=JSON, or a YAML/JSON document (repeatable)."},
 					&cli.StringFlag{Name: "episodic-memory", Usage: "If the agent variation that is selected has episodic memory enabled, then this key is used to create/update a memory layer specific to the episodic memory. The…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
@@ -95,6 +95,7 @@ func objectivesCommand() *cli.Command {
 					&cli.StringFlag{Name: "client-tools", Usage: "Tools the caller defines and executes for this objective. Each definition is upserted into the agent's client tools tool set, and only the definitions listed…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.StringSliceFlag{Name: "client-tools-definition", Usage: "The tool definitions. Names must be unique within the list. One YAML/JSON document per occurrence (literal, @path, or -)."},
 					&cli.StringFlag{Name: "system-prompt", Usage: "Replaces the selected variation's system_prompt_template for this objective only. Rendered as Liquid with system_prompt_data (for example, {{…."},
+					&cli.StringFlag{Name: "sub-agent-inheritance", Usage: "Whether the sub-agents this objective starts receive its pinned_parameters and system_prompt_data. Unset means none do. A sub-agent that receives them gets a…. One of: none, direct, all."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
@@ -680,6 +681,86 @@ func objectivesCommand() *cli.Command {
 				},
 			},
 			{
+				Name:                      "list-skills",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "List objective skills",
+				ArgsUsage:                 "<objective-id>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+					&cli.StringFlag{Name: "workspace-id"},
+					&cli.Int32Flag{Name: "limit", Usage: "Maximum number of results to return"},
+					&cli.StringFlag{Name: "cursor", Usage: "Pagination cursor from previous response"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 1 {
+						return cli.Exit(fmt.Sprintf("expected exactly 1 positional argument(s) (<objective-id>), got %d", cmd.Args().Len()), 2)
+					}
+					if strings.TrimSpace(cmd.Args().Get(0)) == "" {
+						return cli.Exit("<objective-id> must not be empty", 2)
+					}
+					_display := displayMode(cmd, "table")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "NAME", path: []string{"metadata", "name"}}}
+					pos0 := cmd.Args().Get(0) // objective-id
+					var converted commands.ObjectivesListSkillsConversion
+					if err := commands.ConvertObjectivesListSkills(cmd, &converted); err != nil {
+						return err
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					page, err := client.Objectives().ListSkills(ctx, pos0, &converted.Params)
+					if err != nil {
+						return err
+					}
+					return renderDisplay(_display, _columns, true, map[string]any{"items": page.Items, "nextCursor": page.NextCursor})
+				},
+			},
+			{
+				Name:                      "retrieve-skill",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "Get an objective skill",
+				ArgsUsage:                 "<objective-id> <skill-id>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+					&cli.StringFlag{Name: "workspace-id"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 2 {
+						return cli.Exit(fmt.Sprintf("expected exactly 2 positional argument(s) (<objective-id> <skill-id>), got %d", cmd.Args().Len()), 2)
+					}
+					if strings.TrimSpace(cmd.Args().Get(0)) == "" {
+						return cli.Exit("<objective-id> must not be empty", 2)
+					}
+					if strings.TrimSpace(cmd.Args().Get(1)) == "" {
+						return cli.Exit("<skill-id> must not be empty", 2)
+					}
+					_display := displayMode(cmd, "table")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "NAME", path: []string{"metadata", "name"}}}
+					pos0 := cmd.Args().Get(0) // objective-id
+					pos1 := cmd.Args().Get(1) // skill-id
+					var converted commands.ObjectivesRetrieveSkillConversion
+					if err := commands.ConvertObjectivesRetrieveSkill(cmd, &converted); err != nil {
+						return err
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					out, err := client.Objectives().RetrieveSkill(ctx, pos0, pos1, &converted.Params)
+					if err != nil {
+						return err
+					}
+					return renderDisplay(_display, _columns, false, out)
+				},
+			},
+			{
 				Name:                      "list-tool-calls",
 				DisableSliceFlagSeparator: true,
 				Usage:                     "List objective tool calls",
@@ -1158,7 +1239,7 @@ func objectivesCommand() *cli.Command {
 					&cli.StringFlag{Name: "external-id", Usage: "Required. External ID for the objective (e.g., a workflow ID from an external system), and this request's idempotency key. Required here, though Create objective leaves…."},
 					&cli.StringSliceFlag{Name: "system-prompt-data", Usage: "Arbitrary data rendered into the selected variation's system_prompt_template (liquid) to produce the objective's system prompt. If the agent has a…. KEY=VALUE, KEY:=JSON, or a YAML/JSON document (repeatable)."},
 					&cli.StringFlag{Name: "first-user-message", Usage: "Optional explicit first user message for the LLM chat history. When not set, the selected variation's first_user_message_template is rendered with…."},
-					&cli.StringSliceFlag{Name: "secret", Usage: "Secrets that can be used in the headers for tool calls using the secret interpolation format. key=value,... over name, value (repeatable; or a document). NAME=VALUE is also accepted."},
+					&cli.StringSliceFlag{Name: "secret", Usage: "Secrets that can be used in the headers for tool calls using the secret interpolation format. key=value,... over name, value, sub-agent-inheritance (repeatable; or a document)."},
 					&cli.StringSliceFlag{Name: "memory-cascade", Usage: "Memory layers/entries layered over the baseline cascade inherited from the selected variation — element-level rules over inherited styles, in CSS terms.…. key=value,... over memory-layer-id, memory-entry-id (repeatable; or a document)."},
 					&cli.StringSliceFlag{Name: "first-user-message-data", Usage: "Arbitrary data rendered into the selected variation's first_user_message_template (liquid) to produce the first user message. Separate from…. KEY=VALUE, KEY:=JSON, or a YAML/JSON document (repeatable)."},
 					&cli.StringFlag{Name: "episodic-memory", Usage: "If the agent variation that is selected has episodic memory enabled, then this key is used to create/update a memory layer specific to the episodic memory. The…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
@@ -1173,6 +1254,7 @@ func objectivesCommand() *cli.Command {
 					&cli.StringFlag{Name: "client-tools", Usage: "Tools the caller defines and executes for this objective. Each definition is upserted into the agent's client tools tool set, and only the definitions listed…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.StringSliceFlag{Name: "client-tools-definition", Usage: "The tool definitions. Names must be unique within the list. One YAML/JSON document per occurrence (literal, @path, or -)."},
 					&cli.StringFlag{Name: "system-prompt", Usage: "Replaces the selected variation's system_prompt_template for this objective only. Rendered as Liquid with system_prompt_data (for example, {{…."},
+					&cli.StringFlag{Name: "sub-agent-inheritance", Usage: "Whether the sub-agents this objective starts receive its pinned_parameters and system_prompt_data. Unset means none do. A sub-agent that receives them gets a…. One of: none, direct, all."},
 					&cli.BoolFlag{Name: "include-deltas", Usage: "Also stream transient assistantMessageDelta and reasoningDelta events: text fragments as the model generates them, ahead of the durable assistantMessage and…."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},

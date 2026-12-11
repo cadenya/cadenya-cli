@@ -59,7 +59,7 @@ func (p *Plan) Apply(ctx context.Context) error {
 func (p *Plan) run(ctx context.Context, op *Operation, ids map[config.Key]string) error {
 	switch op.Action {
 	case ActionDetach:
-		spec := &cadenya.AgentVariationSpec{Assignments: op.assignments, MemoryLayerAssignments: op.layers}
+		spec := &cadenya.AgentVariationSpec{Assignments: op.assignments, SkillAssignments: op.skills}
 		_, err := p.client.Agents().Variations().Update(ctx, op.remote.ParentID, op.ID, &cadenya.AgentVariationUpdateParams{Spec: spec, UpdateMask: &op.mask})
 		return err
 	case ActionDelete:
@@ -98,19 +98,23 @@ func (p *Plan) run(ctx context.Context, op *Operation, ids map[config.Key]string
 	return fmt.Errorf("unknown action %q", op.Action)
 }
 
-// resolve returns r with local external_id references in a variation or widget
-// replaced by canonical IDs. It copies first, so the loaded bundle stays reusable.
+// resolve returns r with local external_id references in a memory layer,
+// variation or widget replaced by canonical IDs. It copies first, so the loaded bundle stays reusable.
 func resolve(r *config.Resource, ids map[config.Key]string) (*config.Resource, error) {
 	var targets []config.AssignmentTarget
 	resolved := *r
 	switch spec := r.Spec.(type) {
+	case *cadenya.MemoryLayerSpecParam:
+		clone := *spec
+		resolved.Spec = &clone
+		targets = config.MemoryLayerTargets(&clone)
 	case *cadenya.AgentVariationSpec:
 		clone := *spec
 		clone.Assignments = make([]cadenya.VariationAssignment, len(spec.Assignments))
 		for i, a := range spec.Assignments {
 			clone.Assignments[i] = cloneAssignment(a)
 		}
-		clone.MemoryLayerAssignments = append([]cadenya.VariationMemoryLayerAssignment(nil), spec.MemoryLayerAssignments...)
+		clone.SkillAssignments = append([]cadenya.VariationSkillAssignment(nil), spec.SkillAssignments...)
 		resolved.Spec = &clone
 		targets = config.AssignmentTargets(&clone)
 	case *cadenya.WidgetSpec:
@@ -125,7 +129,7 @@ func resolve(r *config.Resource, ids map[config.Key]string) (*config.Resource, e
 		return r, nil
 	}
 	for _, ref := range targets {
-		key, local, err := config.ReferenceKey(ref.Kind, *ref.ID)
+		key, local, err := ref.Key(r.Parent)
 		if err != nil {
 			return nil, err
 		}

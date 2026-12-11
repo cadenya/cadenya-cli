@@ -13,9 +13,21 @@ type AssignmentTarget struct {
 	ID   *string
 }
 
+// Key parses the target as an external_id: reference. agent is the external
+// ID of the agent the referring resource belongs to: a skill is identified
+// within its agent, so a variation can only reference its own agent's skills.
+// It reports false for a canonical ID, which needs no resolving.
+func (t AssignmentTarget) Key(agent string) (Key, bool, error) {
+	key, local, err := ReferenceKey(t.Kind, *t.ID)
+	if local && t.Kind == Skill {
+		key.Parent = agent
+	}
+	return key, local, err
+}
+
 // AssignmentTargets returns pointers to the IDs a variation's assignments and
-// memory layer assignments target, so callers can check or rewrite them in
-// place. Agent pool assignments aren't included: bundles don't manage pools.
+// skill assignments target, so callers can check or rewrite them in place.
+// Agent pool assignments aren't included: bundles don't manage pools.
 func AssignmentTargets(spec *cadenya.AgentVariationSpec) []AssignmentTarget {
 	var result []AssignmentTarget
 	for i := range spec.Assignments {
@@ -23,10 +35,15 @@ func AssignmentTargets(spec *cadenya.AgentVariationSpec) []AssignmentTarget {
 			result = append(result, target)
 		}
 	}
-	for i := range spec.MemoryLayerAssignments {
-		result = append(result, AssignmentTarget{MemoryLayer, &spec.MemoryLayerAssignments[i].MemoryLayerID})
+	for i := range spec.SkillAssignments {
+		result = append(result, AssignmentTarget{Skill, &spec.SkillAssignments[i].SkillID})
 	}
 	return result
+}
+
+// MemoryLayerTargets exposes the agent a memory layer belongs to.
+func MemoryLayerTargets(spec *cadenya.MemoryLayerSpecParam) []AssignmentTarget {
+	return []AssignmentTarget{{Agent, &spec.AgentID}}
 }
 
 func assignmentTarget(a *cadenya.VariationAssignment) (AssignmentTarget, bool) {
@@ -67,6 +84,9 @@ func ReferenceKey(kind Kind, value string) (Key, bool, error) {
 	}
 	id := strings.TrimPrefix(value, "external_id:")
 	key := Key{Kind: kind, ExternalID: id}
+	if kind == Skill && strings.Contains(id, "/") {
+		return Key{}, false, fmt.Errorf("skill references must use external_id:<skill-external-id>; a variation offers its own agent's skills")
+	}
 	if kind == Tool || kind == Variation {
 		parts := strings.Split(id, "/")
 		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
@@ -83,17 +103,40 @@ func ReferenceKey(kind Kind, value string) (Key, bool, error) {
 // ValidateReferences checks that every external_id: reference in the bundle
 // points at a resource in the bundle.
 func (b *Bundle) ValidateReferences() error {
-	for _, r := range b.Sorted(Variation) {
-		for _, ref := range AssignmentTargets(r.Spec.(*cadenya.AgentVariationSpec)) {
-			if strings.TrimSpace(*ref.ID) == "" {
-				return fmt.Errorf("%s: assignment target must not be blank", r.File)
-			}
-			key, local, err := ReferenceKey(ref.Kind, *ref.ID)
+	for _, r := range b.Sorted(MemoryLayer) {
+		for _, ref := range MemoryLayerTargets(r.Spec.(*cadenya.MemoryLayerSpecParam)) {
+			key, local, err := ref.Key("")
 			if err != nil {
 				return fmt.Errorf("%s: %w", r.File, err)
 			}
 			if local && b.Resources[key] == nil {
+				return fmt.Errorf("%s: spec.agentId references missing local %s", r.File, key)
+			}
+		}
+	}
+	for _, r := range b.Sorted(Variation) {
+		// The model loads a skill by its key, so a variation offers each key once.
+		skillKeys := map[string]bool{}
+		for _, ref := range AssignmentTargets(r.Spec.(*cadenya.AgentVariationSpec)) {
+			if strings.TrimSpace(*ref.ID) == "" {
+				return fmt.Errorf("%s: assignment target must not be blank", r.File)
+			}
+			key, local, err := ref.Key(r.Parent)
+			if err != nil {
+				return fmt.Errorf("%s: %w", r.File, err)
+			}
+			if !local {
+				continue
+			}
+			target := b.Resources[key]
+			if target == nil {
 				return fmt.Errorf("%s: assignment references missing local %s", r.File, key)
+			}
+			if skill, ok := target.Spec.(*SkillSpec); ok {
+				if skillKeys[skill.Key] {
+					return fmt.Errorf("%s: spec.skillAssignments offers the skill key %q more than once", r.File, skill.Key)
+				}
+				skillKeys[skill.Key] = true
 			}
 		}
 	}

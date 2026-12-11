@@ -37,16 +37,18 @@ cadenya.yaml                     # settings, optional
   memoryLayers/
     playbooks.yaml
     playbooks/
-      tool-set-setup.yaml        # an entry in the playbooks layer
+      sync-schedule.yaml         # an entry in the playbooks layer
   agents/
     ask-cadenya.yaml
     ask-cadenya/
       default.yaml               # a variation of the ask-cadenya agent
+      skills/
+        tool-set-setup.yaml      # a skill of the ask-cadenya agent
   widgets/
     support-chat.yaml            # embeds the ask-cadenya agent
 ```
 
-One resource per file, as `.yaml` or `.yml`. A child directory takes its name from the parent's **filename**, even when the parent sets its own external ID. A child's identity includes its parent, so two agents can each have a `default` variation.
+One resource per file, as `.yaml` or `.yml`. A child directory takes its name from the parent's **filename**, even when the parent sets its own external ID. A child's identity includes its parent, so two agents can each have a `default` variation. An agent's skills sit one level further down, in a `skills/` directory inside the agent's own.
 
 The loader is strict on purpose. It rejects unknown fields (typos inside an adapter included), unknown directories under `.cadenya/`, child directories with no parent file, symlinks, YAML aliases, and duplicate identities. It skips files that aren't YAML, so a `README.md` in there is fine.
 
@@ -197,21 +199,39 @@ Every Cadenya account starts with a provider key whose external ID is `getting-s
 metadata:
   name: Support playbooks
 spec:
-  type: MEMORY_LAYER_TYPE_SKILLS
-  description: How the assistant handles common configuration questions
+  agentId: external_id:cadenya-assistant
+  description: Facts the assistant consults for configuration questions
 ```
 
-`type` is required, and `MEMORY_LAYER_TYPE_SKILLS` is the one a bundle can create. (Episodic layers belong to the runtime.) **A layer's type can't change after it exists.** Plan stops if you try, so give the layer a new external ID to replace it.
+`agentId` is required: memory belongs to an agent, and every objective of that agent reads the layer. Point it at an agent in the bundle with `external_id:<agent>`, or give a canonical `agent_` ID. Set `episodicKey` to have only objectives created with that episodic memory key read the layer. **A layer's agent and episodic key can't change after it exists.** Plan stops if you try, so give the layer a new external ID to replace it. The same goes for a layer created before layers belonged to agents.
+
+Instructions that tell the agent how to do a task are skills, not memory. See below.
 
 ### Memory entry
 
-`.cadenya/memoryLayers/playbooks/tool-set-setup.yaml`:
+`.cadenya/memoryLayers/playbooks/sync-schedule.yaml`:
+
+```yaml
+metadata:
+  name: Sync schedule
+spec:
+  key: facts/sync-schedule
+  description: How often Cadenya syncs each kind of tool set.
+  content: |
+    OpenAPI tool sets sync hourly. MCP tool sets sync when they are created
+    and again on demand.
+```
+
+`key` is what the model passes to `get_memory`, and it defaults to the external ID. Keys can hold slashes and external IDs can't, so a hierarchical key like `facts/sync-schedule` needs its own `key` field. Validate applies Cadenya's key rules: ASCII letters, digits, and `! - _ . * ' ( ) /`, no leading, trailing, or doubled slash, and nothing under `cadenya/` or `system/`.
+
+### Skill
+
+`.cadenya/agents/ask-cadenya/skills/tool-set-setup.yaml`:
 
 ```yaml
 metadata:
   name: Set up a tool set
 spec:
-  key: skills/tool-set-setup
   description: Use when someone asks how to connect an API or MCP server to an agent.
   content: |
     1. Ask whether the API has an OpenAPI spec or an MCP server.
@@ -220,19 +240,17 @@ spec:
     4. Filter the tools before assigning the tool set to a variation.
 ```
 
-`key` is what the model passes to `get_memory`, and it defaults to the external ID. Keys can hold slashes and external IDs can't, so a hierarchical key like `skills/tool-set-setup` needs its own `key` field. Validate applies Cadenya's key rules: ASCII letters, digits, and `! - _ . * ' ( ) /`, no leading, trailing, or doubled slash, and nothing under `cadenya/` or `system/`.
+A skill belongs to its agent. `key` is what the model passes to the `skill` tool, and it defaults to the external ID: 1 to 64 lower-case letters and digits in hyphen-separated groups. `description` is the "when to use this" line the model sees before it loads the body, so write it for the model. `content` is the body, up to 102,400 bytes. Optional `frontmatter` holds `license`, `compatibility`, and a `metadata` map.
 
-For a skills layer, `description` is the "when to use this" line the model sees before it loads the body. Write it for the model.
-
-To put a layer in a variation's memory cascade, add it to `memoryLayerAssignments`:
+A skill does nothing until a variation offers it. Add it to the variation's `skillAssignments`:
 
 ```yaml
-  memoryLayerAssignments:
-    - memoryLayerId: external_id:playbooks
-      position: 0
+  skillAssignments:
+    - skillId: external_id:tool-set-setup
+      execution: SKILL_EXECUTION_INLINE
 ```
 
-Lower positions are consulted first.
+`execution` is `SKILL_EXECUTION_INLINE` (the body is returned to the model; the default) or `SKILL_EXECUTION_SUB_AGENT` (the body becomes the system prompt of a sub-agent). A variation offers at most 32 skills, each key once, and only its own agent's skills. To canary a rewrite, add a second skill with the same `key` and assign it on another variation.
 
 ### Widget
 
@@ -255,14 +273,15 @@ Widgets have no children, so `widgets/` holds files only. There's no `state` for
 
 ### References
 
-Variations and widgets point at resources in the same bundle by external ID. Apply swaps in the canonical IDs as it creates things, so a variation can reference a tool created earlier in the same run:
+Variations, memory layers, and widgets point at resources in the same bundle by external ID. Apply swaps in the canonical IDs as it creates things, so a variation can reference a tool created earlier in the same run:
 
 | Assignment | Reference |
 | --- | --- |
 | `toolSetId` | `external_id:<tool set>` |
 | `toolId` | `external_id:<tool set>/<tool>` |
 | `subAgentId` | `external_id:<agent>` |
-| `memoryLayerAssignments[].memoryLayerId` | `external_id:<memory layer>` |
+| `skillAssignments[].skillId` | `external_id:<skill>`, a skill of the variation's own agent |
+| Memory layer `agentId` | `external_id:<agent>` |
 | Widget `agentId` | `external_id:<agent>` |
 | Widget `variationId` | `external_id:<agent>/<variation>` |
 
@@ -276,7 +295,7 @@ Every update sends the name, the external ID, and the complete label map. For `s
 2. A field you include replaces the remote value whole, nested objects and all.
 3. An empty value clears the field. `assignments: []` removes every assignment, and `{}`, `null`, `""`, `false`, and `0` clear the same way.
 
-Memory entries follow the same rule, and `content` counts as a field: leave it out and the entry's body stays as it is.
+Memory entries and skills follow the same rule, and `content` counts as a field: leave it out and the body stays as it is.
 
 Nothing is interpolated. `${SECRET_NAME}` references and Liquid templates reach Cadenya as written.
 
@@ -290,7 +309,7 @@ update    toolSet frontend
 update    toolSet petstore
 update    tool frontend/fetch-form-state
 update    memoryLayer playbooks
-update    memoryEntry playbooks/tool-set-setup
+update    memoryEntry playbooks/sync-schedule
 update    agent cadenya-assistant
 update    agentVariation cadenya-assistant/default
 update    widget support-chat
@@ -313,8 +332,8 @@ Then apply writes, in this order:
 
 4. Detach: remove assignments to resources that are about to be deleted.
 5. Unarchive or unpublish agents.
-6. Delete, children first: widgets, variations, agents, memory entries, memory layers, tools, then tool sets.
-7. Create or update: tool sets, tools, memory layers, memory entries, agents, variations, then widgets.
+6. Delete, children first: widgets, variations, memory entries, memory layers, skills, agents, tools, then tool sets.
+7. Create or update: tool sets, tools, agents, skills, memory layers, memory entries, variations, then widgets.
 8. Publish agents.
 9. Delete what had to wait: variations removed from agents that stay, and agents a widget is moving off of.
 
@@ -329,14 +348,14 @@ update    toolSet ask-cadenya
 update    toolSet frontend
 update    toolSet petstore
 update    memoryLayer playbooks
-update    memoryEntry playbooks/tool-set-setup
+update    memoryEntry playbooks/sync-schedule
 update    agent cadenya-assistant
 update    agentVariation cadenya-assistant/default
 update    widget support-chat
 Plan: 0 create, 8 update, 1 delete, 1 detach
 ```
 
-A detach needs the field it changes in the variation's YAML: `assignments` for tools, tool sets, and sub-agents, `memoryLayerAssignments` for memory layers. Without it, plan stops and names the field to add (`[]` works). The detach matters for memory layers in particular: Cadenya refuses to delete a layer that a variation still assigns.
+A detach needs the field it changes in the variation's YAML: `assignments` for tools, tool sets, and sub-agents, `skillAssignments` for skills. Without it, plan stops and names the field to add (`[]` works). The detach matters for skills in particular: Cadenya refuses to delete a skill that a variation still offers.
 
 **Apply isn't transactional.** It stops at the first failed request and reports what finished. It can't roll back writes that already landed. Fix the cause and run it again: every run builds a fresh plan from what's in Cadenya now.
 

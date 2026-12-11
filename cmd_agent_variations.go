@@ -77,7 +77,7 @@ func agentVariationsCommand() *cli.Command {
 					&cli.StringFlag{Name: "constraints", Usage: "Execution constraints. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.Int32Flag{Name: "constraints-max-tool-calls", Usage: "The maximum number of tool calls that can be made. 0 means no limit."},
 					&cli.Int32Flag{Name: "constraints-max-sub-objectives", Usage: "The maximum number of sub-objectives that can be created. 0 means no limit."},
-					&cli.StringFlag{Name: "constraints-inactivity-timeout", Usage: "How long an objective may sit with no activity (no user messages, no LLM calls) before it is finalized as timed out. Between 1 minute and 24 hours, expressed…."},
+					&cli.StringFlag{Name: "constraints-inactivity-timeout", Usage: "No longer enforced. Objectives are not timed out for inactivity: an idle objective stays in its state until it is continued or cancelled. The field is still…."},
 					&cli.StringFlag{Name: "description", Usage: "Human-readable description of what this variation does or when it should be used."},
 					&cli.StringFlag{Name: "model", Usage: "Model configuration for this variation. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.StringFlag{Name: "model-id", Usage: "The model identifier for the agent variation to use. Should be either the reference key (ai-provider.model-name) or the canonical model ID (e.g.:…."},
@@ -97,8 +97,8 @@ func agentVariationsCommand() *cli.Command {
 					&cli.Int32Flag{Name: "compaction-tool-result-clearing-preserve-recent-results", Usage: "Number of most recent tool call results to keep intact. Older tool results have their content replaced with \"[result cleared]\" while preserving the assistant…."},
 					&cli.StringFlag{Name: "first-user-message-template", Usage: "Liquid template for the first user message of objectives using this variation. Rendered with CreateObjectiveRequest.first_user_message_data into…."},
 					&cli.StringSliceFlag{Name: "assignment", Usage: "Complete set of assigned tools, tool sets, sub-agents, and agent pools. Order has no meaning. Duplicate (target kind, canonical target ID) pairs are collapsed.…. One YAML/JSON document per occurrence (literal, @path, or -)."},
-					&cli.StringSliceFlag{Name: "memory-layer-assignment", Usage: "Complete baseline memory cascade, returned in ascending position. At most 10 whole layers; system-managed layers cannot be assigned. Duplicate layer IDs (after…. key=value,... over memory-layer-id, position (repeatable; or a document)."},
 					&cli.StringFlag{Name: "sub-agent-events", Usage: "Which events of this agent's sub-agents appear on the event stream and history of its own widget conversations. Unset means none. The setting covers the…. One of: none, interactive, all."},
+					&cli.StringSliceFlag{Name: "skill-assignment", Usage: "Skills of the agent that this variation activates. Order has no meaning. At most 32, each skill once, and no two with the same key: the key is what the model…. key=value,... over skill-id, execution (repeatable; or a document)."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
@@ -118,7 +118,7 @@ func agentVariationsCommand() *cli.Command {
 					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("system-prompt-template"), cmd.String("discovery"), cmd.String("constraints"), cmd.String("constraints-inactivity-timeout"), cmd.String("description"), cmd.String("model"), cmd.String("model-id"), cmd.String("compaction"), cmd.String("compaction-summarization"), cmd.String("compaction-summarization-instructions"), cmd.String("compaction-tool-result-clearing"), cmd.String("first-user-message-template")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("assignment")...)
-					_stdinInputs = append(_stdinInputs, cmd.StringSlice("memory-layer-assignment")...)
+					_stdinInputs = append(_stdinInputs, cmd.StringSlice("skill-assignment")...)
 					if err := stdinBudget(_stdinInputs); err != nil {
 						return cli.Exit(err.Error(), 2)
 					}
@@ -241,7 +241,7 @@ func agentVariationsCommand() *cli.Command {
 					&cli.StringFlag{Name: "constraints", Usage: "Execution constraints. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.Int32Flag{Name: "constraints-max-tool-calls", Usage: "The maximum number of tool calls that can be made. 0 means no limit."},
 					&cli.Int32Flag{Name: "constraints-max-sub-objectives", Usage: "The maximum number of sub-objectives that can be created. 0 means no limit."},
-					&cli.StringFlag{Name: "constraints-inactivity-timeout", Usage: "How long an objective may sit with no activity (no user messages, no LLM calls) before it is finalized as timed out. Between 1 minute and 24 hours, expressed…."},
+					&cli.StringFlag{Name: "constraints-inactivity-timeout", Usage: "No longer enforced. Objectives are not timed out for inactivity: an idle objective stays in its state until it is continued or cancelled. The field is still…."},
 					&cli.StringFlag{Name: "description", Usage: "Human-readable description of what this variation does or when it should be used."},
 					&cli.StringFlag{Name: "model", Usage: "Model configuration for this variation. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.StringFlag{Name: "model-id", Usage: "The model identifier for the agent variation to use. Should be either the reference key (ai-provider.model-name) or the canonical model ID (e.g.:…."},
@@ -261,9 +261,9 @@ func agentVariationsCommand() *cli.Command {
 					&cli.Int32Flag{Name: "compaction-tool-result-clearing-preserve-recent-results", Usage: "Number of most recent tool call results to keep intact. Older tool results have their content replaced with \"[result cleared]\" while preserving the assistant…."},
 					&cli.StringFlag{Name: "first-user-message-template", Usage: "Liquid template for the first user message of objectives using this variation. Rendered with CreateObjectiveRequest.first_user_message_data into…."},
 					&cli.StringSliceFlag{Name: "assignment", Usage: "Complete set of assigned tools, tool sets, sub-agents, and agent pools. Order has no meaning. Duplicate (target kind, canonical target ID) pairs are collapsed.…. One YAML/JSON document per occurrence (literal, @path, or -)."},
-					&cli.StringSliceFlag{Name: "memory-layer-assignment", Usage: "Complete baseline memory cascade, returned in ascending position. At most 10 whole layers; system-managed layers cannot be assigned. Duplicate layer IDs (after…. key=value,... over memory-layer-id, position (repeatable; or a document)."},
 					&cli.StringFlag{Name: "sub-agent-events", Usage: "Which events of this agent's sub-agents appear on the event stream and history of its own widget conversations. Unset means none. The setting covers the…. One of: none, interactive, all."},
-					&cli.StringFlag{Name: "update-mask", Usage: "Fields to update. Assignment lists are replaced as a whole, never merged. Select spec.assignments or spec.memory_layer_assignments to replace/clear one list.…."},
+					&cli.StringSliceFlag{Name: "skill-assignment", Usage: "Skills of the agent that this variation activates. Order has no meaning. At most 32, each skill once, and no two with the same key: the key is what the model…. key=value,... over skill-id, execution (repeatable; or a document)."},
+					&cli.StringFlag{Name: "update-mask", Usage: "Fields to update. Assignment lists are replaced as a whole, never merged. Select spec.assignments or spec.skill_assignments to replace/clear one list.…."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
@@ -286,7 +286,7 @@ func agentVariationsCommand() *cli.Command {
 					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("system-prompt-template"), cmd.String("discovery"), cmd.String("constraints"), cmd.String("constraints-inactivity-timeout"), cmd.String("description"), cmd.String("model"), cmd.String("model-id"), cmd.String("compaction"), cmd.String("compaction-summarization"), cmd.String("compaction-summarization-instructions"), cmd.String("compaction-tool-result-clearing"), cmd.String("first-user-message-template"), cmd.String("update-mask")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("assignment")...)
-					_stdinInputs = append(_stdinInputs, cmd.StringSlice("memory-layer-assignment")...)
+					_stdinInputs = append(_stdinInputs, cmd.StringSlice("skill-assignment")...)
 					if err := stdinBudget(_stdinInputs); err != nil {
 						return cli.Exit(err.Error(), 2)
 					}
@@ -367,15 +367,15 @@ func agentVariationsCommand() *cli.Command {
 				},
 			},
 			{
-				Name:                      "add-memory-layer",
+				Name:                      "add-skill",
 				DisableSliceFlagSeparator: true,
-				Usage:                     "Attach a memory layer to a variation",
+				Usage:                     "Assign a skill to a variation",
 				ArgsUsage:                 "<agent-id> <variation-id>",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
 					&cli.StringFlag{Name: "workspace-id", Usage: "Workspace ID."},
-					&cli.StringFlag{Name: "memory-layer-id", Usage: "Required. Layer to attach. Accepts the canonical `memlyr_…` form or the `external_id:<value>` form."},
-					&cli.Int32Flag{Name: "position", Usage: "Position in the baseline cascade (lower = more specific). If omitted, the server appends at the most general end (max existing position + 1)."},
+					&cli.StringFlag{Name: "skill-id", Usage: "Required. Skill to assign. Accepts the canonical `agentskill_…` form or the `external_id:<value>` form."},
+					&cli.StringFlag{Name: "execution", Usage: "How the skill runs on this variation. Unset means inline. One of: inline, sub-agent."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
@@ -395,14 +395,14 @@ func agentVariationsCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("memory-layer-id")}
+					_stdinInputs := []string{cmd.String("file"), cmd.String("skill-id")}
 					if err := stdinBudget(_stdinInputs); err != nil {
 						return cli.Exit(err.Error(), 2)
 					}
 					pos0 := cmd.Args().Get(0) // agent-id
 					pos1 := cmd.Args().Get(1) // variation-id
-					var converted commands.AgentVariationsAddMemoryLayerConversion
-					if err := commands.ConvertAgentVariationsAddMemoryLayer(cmd, &converted); err != nil {
+					var converted commands.AgentVariationsAddSkillConversion
+					if err := commands.ConvertAgentVariationsAddSkill(cmd, &converted); err != nil {
 						return err
 					}
 					if cmd.Bool("dry-run") {
@@ -412,7 +412,7 @@ func agentVariationsCommand() *cli.Command {
 					if err != nil {
 						return err
 					}
-					out, err := client.Agents().Variations().AddMemoryLayer(ctx, pos0, pos1, &converted.Params)
+					out, err := client.Agents().Variations().AddSkill(ctx, pos0, pos1, &converted.Params)
 					if err != nil {
 						return err
 					}
@@ -476,14 +476,14 @@ func agentVariationsCommand() *cli.Command {
 				},
 			},
 			{
-				Name:                      "remove-memory-layer",
+				Name:                      "remove-skill",
 				DisableSliceFlagSeparator: true,
-				Usage:                     "Remove a memory layer assignment from a variation",
+				Usage:                     "Remove a skill assignment from a variation",
 				ArgsUsage:                 "<agent-id> <variation-id>",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
 					&cli.StringFlag{Name: "workspace-id", Usage: "Workspace ID."},
-					&cli.StringFlag{Name: "memory-layer-id", Usage: "Required. Layer to detach. Accepts memlyr_… or external_id:<value>."},
+					&cli.StringFlag{Name: "skill-id", Usage: "Required. Skill to remove. Accepts the canonical `agentskill_…` form or the `external_id:<value>` form."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
@@ -503,14 +503,14 @@ func agentVariationsCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("memory-layer-id")}
+					_stdinInputs := []string{cmd.String("file"), cmd.String("skill-id")}
 					if err := stdinBudget(_stdinInputs); err != nil {
 						return cli.Exit(err.Error(), 2)
 					}
 					pos0 := cmd.Args().Get(0) // agent-id
 					pos1 := cmd.Args().Get(1) // variation-id
-					var converted commands.AgentVariationsRemoveMemoryLayerConversion
-					if err := commands.ConvertAgentVariationsRemoveMemoryLayer(cmd, &converted); err != nil {
+					var converted commands.AgentVariationsRemoveSkillConversion
+					if err := commands.ConvertAgentVariationsRemoveSkill(cmd, &converted); err != nil {
 						return err
 					}
 					if cmd.Bool("dry-run") {
@@ -520,7 +520,7 @@ func agentVariationsCommand() *cli.Command {
 					if err != nil {
 						return err
 					}
-					out, err := client.Agents().Variations().RemoveMemoryLayer(ctx, pos0, pos1, &converted.Params)
+					out, err := client.Agents().Variations().RemoveSkill(ctx, pos0, pos1, &converted.Params)
 					if err != nil {
 						return err
 					}
@@ -528,15 +528,15 @@ func agentVariationsCommand() *cli.Command {
 				},
 			},
 			{
-				Name:                      "update-memory-layer",
+				Name:                      "update-skill",
 				DisableSliceFlagSeparator: true,
-				Usage:                     "Update a variation's memory layer assignment",
+				Usage:                     "Update a variation's skill assignment",
 				ArgsUsage:                 "<agent-id> <variation-id>",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
 					&cli.StringFlag{Name: "workspace-id", Usage: "Workspace ID."},
-					&cli.StringFlag{Name: "memory-layer-id", Usage: "Required. Layer to reposition. Accepts memlyr_… or external_id:<value>."},
-					&cli.Int32Flag{Name: "position", Usage: "Required. New position. Only field currently updatable on an assignment."},
+					&cli.StringFlag{Name: "skill-id", Usage: "Required. Skill whose assignment changes. Accepts the canonical `agentskill_…` form or the `external_id:<value>` form."},
+					&cli.StringFlag{Name: "execution", Usage: "Required. How the skill runs on this variation from now on. Objectives already running keep the mode they started with. One of: inline, sub-agent."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
@@ -556,14 +556,14 @@ func agentVariationsCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("memory-layer-id")}
+					_stdinInputs := []string{cmd.String("file"), cmd.String("skill-id")}
 					if err := stdinBudget(_stdinInputs); err != nil {
 						return cli.Exit(err.Error(), 2)
 					}
 					pos0 := cmd.Args().Get(0) // agent-id
 					pos1 := cmd.Args().Get(1) // variation-id
-					var converted commands.AgentVariationsUpdateMemoryLayerConversion
-					if err := commands.ConvertAgentVariationsUpdateMemoryLayer(cmd, &converted); err != nil {
+					var converted commands.AgentVariationsUpdateSkillConversion
+					if err := commands.ConvertAgentVariationsUpdateSkill(cmd, &converted); err != nil {
 						return err
 					}
 					if cmd.Bool("dry-run") {
@@ -573,7 +573,7 @@ func agentVariationsCommand() *cli.Command {
 					if err != nil {
 						return err
 					}
-					out, err := client.Agents().Variations().UpdateMemoryLayer(ctx, pos0, pos1, &converted.Params)
+					out, err := client.Agents().Variations().UpdateSkill(ctx, pos0, pos1, &converted.Params)
 					if err != nil {
 						return err
 					}

@@ -38,6 +38,16 @@ func validateMemoryKey(key string) error {
 
 var modelReferenceKey = regexp.MustCompile(`^[^.:]+\.[^.]+$`)
 
+// Limits the API puts on a skill and on the skills a variation offers.
+const (
+	maxSkillKeyLength         = 64
+	maxSkillDescriptionLength = 1024
+	maxSkillContentBytes      = 102400
+	maxSkillAssignments       = 32
+)
+
+var skillKey = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
 func validateSpec(spec any) error {
 	switch s := spec.(type) {
 	case *cadenya.ToolSetSpec:
@@ -65,12 +75,25 @@ func validateSpec(spec any) error {
 			}
 		}
 	case *cadenya.MemoryLayerSpecParam:
-		switch s.Type {
-		case cadenya.MemoryLayerSpecTypeMemoryLayerTypeSkills:
-		case cadenya.MemoryLayerSpecTypeMemoryLayerTypeEpisodic:
-			return fmt.Errorf("spec.type: episodic layers are created by the runtime, not by bundles")
-		default:
-			return fmt.Errorf("spec.type must be %s", cadenya.MemoryLayerSpecTypeMemoryLayerTypeSkills)
+		if strings.TrimSpace(s.AgentID) == "" {
+			return fmt.Errorf("spec.agentId is required: a memory layer belongs to an agent (use external_id:<agent> for one in this bundle)")
+		}
+	case *SkillSpec:
+		// Mirrors the API's rules, so a bad skill fails validate instead of
+		// failing midway through an apply.
+		if len(s.Key) > maxSkillKeyLength || !skillKey.MatchString(s.Key) {
+			return fmt.Errorf("spec.key %q must be 1 to %d lower-case letters and digits in hyphen-separated groups, like refund-policy", s.Key, maxSkillKeyLength)
+		}
+		if strings.TrimSpace(s.Description) == "" || len(s.Description) > maxSkillDescriptionLength {
+			return fmt.Errorf("spec.description is required, up to %d characters: it tells the model when to load the skill", maxSkillDescriptionLength)
+		}
+		if s.Content != nil {
+			if strings.TrimSpace(*s.Content) == "" {
+				return fmt.Errorf("spec.content must not be blank (leave it out to keep the skill's body)")
+			}
+			if len(*s.Content) > maxSkillContentBytes {
+				return fmt.Errorf("spec.content is %d bytes; a skill's body can be at most %d", len(*s.Content), maxSkillContentBytes)
+			}
 		}
 	case *cadenya.WidgetSpec:
 		if strings.TrimSpace(s.AgentID) == "" {
@@ -103,6 +126,16 @@ func validateSpec(spec any) error {
 		for _, a := range s.Assignments {
 			if a.AgentPoolID != nil && strings.TrimSpace(a.AgentPoolID.AgentPoolID) == "" {
 				return fmt.Errorf("spec.assignments: agentPoolId must not be blank")
+			}
+		}
+		if len(s.SkillAssignments) > maxSkillAssignments {
+			return fmt.Errorf("spec.skillAssignments: a variation can offer at most %d skills, not %d", maxSkillAssignments, len(s.SkillAssignments))
+		}
+		for _, a := range s.SkillAssignments {
+			switch a.Execution {
+			case "", cadenya.VariationSkillAssignmentExecutionSkillExecutionInline, cadenya.VariationSkillAssignmentExecutionSkillExecutionSubAgent:
+			default:
+				return fmt.Errorf("spec.skillAssignments: execution must be %s or %s", cadenya.VariationSkillAssignmentExecutionSkillExecutionInline, cadenya.VariationSkillAssignmentExecutionSkillExecutionSubAgent)
 			}
 		}
 	}

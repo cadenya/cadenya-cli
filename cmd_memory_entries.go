@@ -25,7 +25,7 @@ func memoryEntriesCommand() *cli.Command {
 					&cli.StringFlag{Name: "workspace-id"},
 					&cli.Int32Flag{Name: "limit", Usage: "Maximum number of results to return"},
 					&cli.StringFlag{Name: "cursor", Usage: "Pagination cursor from previous response"},
-					&cli.StringFlag{Name: "prefix", Usage: "Filter by key prefix (e.g., \"skills/postmortem/\" to list all entries under that hierarchy). Matches against the entry's key, not its name."},
+					&cli.StringFlag{Name: "prefix", Usage: "Filter by key prefix (e.g., \"customers/acme/\" to list all entries under that hierarchy). Matches against the entry's key, not its name."},
 					&cli.StringFlag{Name: "query", Usage: "Free-form search query"},
 					&cli.StringFlag{Name: "labels", Usage: "Filters by metadata labels. Comma-separated key=value pairs, e.g. \"env=prod,team=ai\". A resource matches only if every pair matches exactly (AND semantics)."},
 					&cli.StringFlag{Name: "sort-order", Usage: "Sort order for results (asc or desc by creation time)"},
