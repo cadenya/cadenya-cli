@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/cadenya/cadenya-cli/compare/v1.14.0...v1.15.0) (2026-12-11)
+
+
+### Features
+
+* agent skills, scoped memory, config bundles for both, and the 1.12.0 Go SDK ([#77](https://github.com/cadenya/cadenya-cli/issues/77)) ([12935be](https://github.com/cadenya/cadenya-cli/commit/12935bec30f2d4ec466e4a454f54d663d9373a46))
+
 ## [1.14.0](https://github.com/cadenya/cadenya-cli/compare/v1.13.0...v1.14.0) (2026-12-08)
 
 
