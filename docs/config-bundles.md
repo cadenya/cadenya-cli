@@ -203,7 +203,7 @@ spec:
   description: Facts the assistant consults for configuration questions
 ```
 
-`agentId` is required: memory belongs to an agent, and every objective of that agent reads the layer. Point it at an agent in the bundle with `external_id:<agent>`, or give a canonical `agent_` ID. Set `episodicKey` to have only objectives created with that episodic memory key read the layer. **A layer's agent and episodic key can't change after it exists.** Plan stops if you try, so give the layer a new external ID to replace it. The same goes for a layer created before layers belonged to agents.
+`agentId` is required: memory belongs to an agent, and every objective of that agent reads the layer. Point it at an agent in the bundle with `external_id:<agent>`, or give a canonical `agent_` ID. Set `episodicKey` to have only objectives created with that episodic memory key read the layer. An agent has one layer per `episodicKey`, so a bundle holds at most one layer with no key for each agent; validate checks that. **A layer's agent and episodic key can't change after it exists.** Plan stops if you try, so give the layer a new external ID to replace it. The same goes for a layer created before layers belonged to agents.
 
 Instructions that tell the agent how to do a task are skills, not memory. See below.
 
@@ -295,7 +295,7 @@ Every update sends the name, the external ID, and the complete label map. For `s
 2. A field you include replaces the remote value whole, nested objects and all.
 3. An empty value clears the field. `assignments: []` removes every assignment, and `{}`, `null`, `""`, `false`, and `0` clear the same way.
 
-Memory entries and skills follow the same rule, and `content` counts as a field: leave it out and the body stays as it is.
+Memory entries and skills follow the same rule, and `content` counts as a field: leave it out and the body stays as it is. A new skill has no body to keep, so plan asks for `content` the first time.
 
 Nothing is interpolated. `${SECRET_NAME}` references and Liquid templates reach Cadenya as written.
 

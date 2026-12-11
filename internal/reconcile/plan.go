@@ -218,6 +218,11 @@ func (pl *planner) checkCreates(ctx context.Context) error {
 			if pl.current[r.Key] != nil {
 				continue
 			}
+			// Leaving content out keeps an existing skill's body. A new
+			// skill has none to keep, and the API refuses an empty one.
+			if skill, ok := r.Spec.(*config.SkillSpec); ok && skill.Content == nil {
+				return fmt.Errorf("%s: spec.content is required to create a skill", r.File)
+			}
 			parent := ""
 			if r.Parent != "" {
 				pr := pl.current[parentKey(r.Key)]
@@ -250,7 +255,7 @@ func (pl *planner) checkMemoryLayerScopes(context.Context) error {
 			return fmt.Errorf("%s has no spec in API response", r.Key)
 		}
 		want := r.Spec.(*cadenya.MemoryLayerSpecParam)
-		agent := want.AgentID
+		agent, known := want.AgentID, strings.HasPrefix(want.AgentID, "agent_")
 		for _, ref := range config.MemoryLayerTargets(want) {
 			key, local, err := ref.Key("")
 			if err != nil {
@@ -259,15 +264,15 @@ func (pl *planner) checkMemoryLayerScopes(context.Context) error {
 			if !local {
 				continue
 			}
-			agent = ""
+			// An agent this apply creates gets a new ID, which cannot be
+			// the one an existing layer already belongs to.
+			agent, known = "", true
 			if existing := pl.current[key]; existing != nil {
 				agent = existing.ID
 			}
 		}
-		// A canonical ID is compared as written. A reference that is not a
-		// canonical ID or a bundle agent resolves on the server, where the
-		// API makes the same check.
-		if agent != have.AgentID && (agent == "" || strings.HasPrefix(agent, "agent_")) {
+		// Anything else is left for the API, which makes the same check.
+		if known && (agent == "" || agent != have.AgentID) {
 			if have.AgentID == "" {
 				return fmt.Errorf("%s: this memory layer was created before layers belonged to agents, and a layer's agent cannot change; %s", r.File, advice)
 			}

@@ -103,8 +103,12 @@ func ReferenceKey(kind Kind, value string) (Key, bool, error) {
 // ValidateReferences checks that every external_id: reference in the bundle
 // points at a resource in the bundle.
 func (b *Bundle) ValidateReferences() error {
+	// Cadenya keeps one layer per agent and episodic key (a bundle cannot
+	// narrow a layer to a tenant or subject), so two would collide on create.
+	scopes := map[[2]string]string{}
 	for _, r := range b.Sorted(MemoryLayer) {
-		for _, ref := range MemoryLayerTargets(r.Spec.(*cadenya.MemoryLayerSpecParam)) {
+		spec := r.Spec.(*cadenya.MemoryLayerSpecParam)
+		for _, ref := range MemoryLayerTargets(spec) {
 			key, local, err := ref.Key("")
 			if err != nil {
 				return fmt.Errorf("%s: %w", r.File, err)
@@ -113,6 +117,11 @@ func (b *Bundle) ValidateReferences() error {
 				return fmt.Errorf("%s: spec.agentId references missing local %s", r.File, key)
 			}
 		}
+		scope := [2]string{strings.TrimSpace(spec.AgentID), spec.EpisodicKey}
+		if other := scopes[scope]; other != "" {
+			return fmt.Errorf("%s: an agent has one memory layer per episodicKey, and %s already uses this one; merge their entries or set a different spec.episodicKey", r.File, other)
+		}
+		scopes[scope] = r.File
 	}
 	for _, r := range b.Sorted(Variation) {
 		// The model loads a skill by its key, so a variation offers each key once.

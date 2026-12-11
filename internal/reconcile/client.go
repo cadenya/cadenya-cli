@@ -419,8 +419,19 @@ func checkChildren(ctx context.Context, c *cadenya.Client, r *remote, bundle str
 				return err
 			}
 		}
-		// The API refuses to delete an agent while a widget is bound to it.
+		// Deleting the agent would leave its memory behind, read by nothing.
 		agentID := r.ID
+		layerPage, err := c.MemoryLayers().List(ctx, &cadenya.MemoryLayerListParams{AgentID: &agentID})
+		layers, err := all(ctx, layerPage, err)
+		if err != nil {
+			return err
+		}
+		for _, l := range layers {
+			if l.Metadata == nil || l.Metadata.Labels[config.BundleLabel] != bundle {
+				return fmt.Errorf("cannot delete %s: a memory layer outside bundle %q belongs to it", r.Key, bundle)
+			}
+		}
+		// The API refuses to delete an agent while a widget is bound to it.
 		widgetPage, err := c.Widgets().List(ctx, &cadenya.WidgetListParams{AgentID: &agentID})
 		widgets, err := all(ctx, widgetPage, err)
 		if err != nil {

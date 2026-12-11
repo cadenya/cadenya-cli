@@ -222,3 +222,16 @@ func TestOrderCreatesAgentsBeforeWhatBelongsToThem(t *testing.T) {
 		t.Error("variations assign skills, so skills come first")
 	}
 }
+
+func TestLoadRejectsTwoLayersInOneScope(t *testing.T) {
+	files := agentFiles()
+	files["memoryLayers/playbooks.yaml"] = "spec:\n  agentId: external_id:support\n"
+	files["memoryLayers/facts.yaml"] = "spec:\n  agentId: external_id:support\n"
+	if got := loadError(t, files); !strings.Contains(got, "one memory layer per episodicKey") {
+		t.Errorf("error %q should explain the scope rule", got)
+	}
+	files["memoryLayers/facts.yaml"] = "spec:\n  agentId: external_id:support\n  episodicKey: facts\n"
+	if _, err := Load(writeBundle(t, files), testBundleKey); err != nil {
+		t.Errorf("layers with different episodic keys should load: %v", err)
+	}
+}
