@@ -39,7 +39,7 @@ type Operation struct {
 
 	// Detach: the assignments to keep, and the fields they replace.
 	assignments []cadenya.VariationAssignment
-	layers      []cadenya.VariationMemoryLayerAssignment
+	skills      []cadenya.VariationSkillAssignment
 	mask        string
 }
 
@@ -97,7 +97,7 @@ func Build(ctx context.Context, c *cadenya.Client, b *config.Bundle, bundle, wor
 	if err := pl.discover(ctx); err != nil {
 		return nil, err
 	}
-	for _, check := range []func(context.Context) error{pl.checkCreates, pl.checkMemoryLayerTypes, pl.checkDeletes, pl.checkReferences} {
+	for _, check := range []func(context.Context) error{pl.checkCreates, pl.checkMemoryLayerScopes, pl.checkDeletes, pl.checkReferences} {
 		if err := check(ctx); err != nil {
 			return nil, err
 		}
@@ -218,6 +218,11 @@ func (pl *planner) checkCreates(ctx context.Context) error {
 			if pl.current[r.Key] != nil {
 				continue
 			}
+			// Leaving content out keeps an existing skill's body. A new
+			// skill has none to keep, and the API refuses an empty one.
+			if skill, ok := r.Spec.(*config.SkillSpec); ok && skill.Content == nil {
+				return fmt.Errorf("%s: spec.content is required to create a skill", r.File)
+			}
 			parent := ""
 			if r.Parent != "" {
 				pr := pl.current[parentKey(r.Key)]
@@ -235,18 +240,46 @@ func (pl *planner) checkCreates(ctx context.Context) error {
 	return nil
 }
 
-// checkMemoryLayerTypes catches a changed layer type. The API ignores
-// spec.type on update, so the change would otherwise vanish.
-func (pl *planner) checkMemoryLayerTypes(context.Context) error {
+// checkMemoryLayerScopes catches a layer whose agent or episodic key changed.
+// A layer's scope is fixed when it is created and the API refuses the update,
+// so say so now instead of midway through the apply.
+func (pl *planner) checkMemoryLayerScopes(context.Context) error {
+	const advice = "give the layer a new externalId to replace it"
 	for _, r := range pl.bundle.Sorted(config.MemoryLayer) {
 		old := pl.current[r.Key]
 		if old == nil {
 			continue
 		}
 		have, ok := old.Spec.(*cadenya.MemoryLayerSpec)
-		want := r.Spec.(*cadenya.MemoryLayerSpecParam).Type
-		if ok && have != nil && have.Type != want {
-			return fmt.Errorf("%s: a memory layer's spec.type cannot change (%s to %s); give it a new externalId to replace it", r.File, have.Type, want)
+		if !ok || have == nil {
+			return fmt.Errorf("%s has no spec in API response", r.Key)
+		}
+		want := r.Spec.(*cadenya.MemoryLayerSpecParam)
+		agent, known := want.AgentID, strings.HasPrefix(want.AgentID, "agent_")
+		for _, ref := range config.MemoryLayerTargets(want) {
+			key, local, err := ref.Key("")
+			if err != nil {
+				return fmt.Errorf("%s: %w", r.File, err)
+			}
+			if !local {
+				continue
+			}
+			// An agent this apply creates gets a new ID, which cannot be
+			// the one an existing layer already belongs to.
+			agent, known = "", true
+			if existing := pl.current[key]; existing != nil {
+				agent = existing.ID
+			}
+		}
+		// Anything else is left for the API, which makes the same check.
+		if known && (agent == "" || agent != have.AgentID) {
+			if have.AgentID == "" {
+				return fmt.Errorf("%s: this memory layer was created before layers belonged to agents, and a layer's agent cannot change; %s", r.File, advice)
+			}
+			return fmt.Errorf("%s: a memory layer's spec.agentId cannot change; %s", r.File, advice)
+		}
+		if hasField(r.Mask, "spec.episodicKey") && want.EpisodicKey != have.EpisodicKey {
+			return fmt.Errorf("%s: a memory layer's spec.episodicKey cannot change (%q to %q); %s", r.File, have.EpisodicKey, want.EpisodicKey, advice)
 		}
 	}
 	return nil
@@ -288,8 +321,8 @@ func (pl *planner) checkDeletes(ctx context.Context) error {
 	return nil
 }
 
-// checkReferences refuses a bundle whose variations or widgets point at
-// something the same apply deletes.
+// checkReferences refuses a bundle whose memory layers, variations or widgets
+// point at something the same apply deletes.
 func (pl *planner) checkReferences(context.Context) error {
 	check := func(file, verb string, targets []config.AssignmentTarget) error {
 		for _, ref := range targets {
@@ -298,6 +331,11 @@ func (pl *planner) checkReferences(context.Context) error {
 			}
 		}
 		return nil
+	}
+	for _, r := range pl.bundle.Sorted(config.MemoryLayer) {
+		if err := check(r.File, "belongs to", config.MemoryLayerTargets(r.Spec.(*cadenya.MemoryLayerSpecParam))); err != nil {
+			return err
+		}
 	}
 	for _, r := range pl.bundle.Sorted(config.Variation) {
 		if err := check(r.File, "assigns", config.AssignmentTargets(r.Spec.(*cadenya.AgentVariationSpec))); err != nil {
@@ -440,19 +478,19 @@ func detach(old *remote, retired map[string]*remote) (*Operation, error) {
 	if len(kept) != len(spec.Assignments) {
 		fields = append(fields, "spec.assignments")
 	}
-	layers := make([]cadenya.VariationMemoryLayerAssignment, 0, len(spec.MemoryLayerAssignments))
-	for _, a := range spec.MemoryLayerAssignments {
-		if retired[a.MemoryLayerID] == nil {
-			layers = append(layers, a)
+	skills := make([]cadenya.VariationSkillAssignment, 0, len(spec.SkillAssignments))
+	for _, a := range spec.SkillAssignments {
+		if retired[a.SkillID] == nil {
+			skills = append(skills, a)
 		}
 	}
-	if len(layers) != len(spec.MemoryLayerAssignments) {
-		fields = append(fields, "spec.memoryLayerAssignments")
+	if len(skills) != len(spec.SkillAssignments) {
+		fields = append(fields, "spec.skillAssignments")
 	}
 	if len(fields) == 0 {
 		return nil, nil
 	}
-	return &Operation{Action: ActionDetach, Key: old.Key, ID: old.ID, remote: old, assignments: kept, layers: layers, mask: strings.Join(fields, ",")}, nil
+	return &Operation{Action: ActionDetach, Key: old.Key, ID: old.ID, remote: old, assignments: kept, skills: skills, mask: strings.Join(fields, ",")}, nil
 }
 
 // hasField reports whether an update mask names field.

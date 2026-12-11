@@ -30,9 +30,6 @@ func ConvertMemoryLayersList(cmd *cli.Command, out *MemoryLayersListConversion) 
 	if cmd.IsSet("query") {
 		values["query"] = cmd.String("query")
 	}
-	if cmd.IsSet("type") {
-		values["type"] = cmd.String("type")
-	}
 	if cmd.IsSet("agent-id") {
 		values["agentId"] = cmd.String("agent-id")
 	}

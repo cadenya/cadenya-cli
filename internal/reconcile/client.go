@@ -128,6 +128,16 @@ func snapshot(ctx context.Context, client *cadenya.Client, bundle string) (inven
 			if err := result.add(config.Agent, "", "", bundle, v.Metadata, v.Spec, string(v.State)); err != nil {
 				return nil, err
 			}
+			skillPage, err := client.Agents().Skills().List(ctx, v.Metadata.ID, &cadenya.AgentSkillListParams{Labels: &selector})
+			skills, err := all(ctx, skillPage, err)
+			if err != nil {
+				return nil, fmt.Errorf("list skills in %s: %w", v.Metadata.ExternalID, err)
+			}
+			for _, child := range skills {
+				if err := result.add(config.Skill, v.Metadata.ExternalID, v.Metadata.ID, bundle, child.Metadata, child.Spec, ""); err != nil {
+					return nil, err
+				}
+			}
 			page, err := client.Agents().Variations().List(ctx, v.Metadata.ID, &cadenya.AgentVariationListParams{Labels: &selector})
 			children, err := all(ctx, page, err)
 			if err != nil {
@@ -170,6 +180,8 @@ func retrieve(ctx context.Context, c *cadenya.Client, key config.Key, parent str
 		_, err = c.MemoryLayers().Entries().Retrieve(ctx, parent, id, nil)
 	case config.Agent:
 		_, err = c.Agents().Retrieve(ctx, id, nil)
+	case config.Skill:
+		_, err = c.Agents().Skills().Retrieve(ctx, parent, id, nil)
 	case config.Variation:
 		_, err = c.Agents().Variations().Retrieve(ctx, parent, id, nil)
 	case config.Widget:
@@ -189,7 +201,7 @@ func retrieve(ctx context.Context, c *cadenya.Client, key config.Key, parent str
 func parentKey(k config.Key) config.Key {
 	kind := config.ToolSet
 	switch k.Kind {
-	case config.Variation:
+	case config.Variation, config.Skill:
 		kind = config.Agent
 	case config.MemoryEntry:
 		kind = config.MemoryLayer
@@ -220,6 +232,8 @@ func deleteByKind(ctx context.Context, c *cadenya.Client, r *remote) error {
 		return c.MemoryLayers().Entries().Delete(ctx, r.ParentID, r.ID, nil)
 	case config.Agent:
 		return c.Agents().Delete(ctx, r.ID, nil)
+	case config.Skill:
+		return c.Agents().Skills().Delete(ctx, r.ParentID, r.ID, nil)
 	case config.Variation:
 		return c.Agents().Variations().Delete(ctx, r.ParentID, r.ID, nil)
 	case config.Widget:
@@ -294,6 +308,21 @@ func upsert(ctx context.Context, c *cadenya.Client, r *config.Resource, existing
 				return c.Agents().Update(ctx, id, &cadenya.AgentUpdateParams{Metadata: update, Spec: spec, UpdateMask: &r.Mask})
 			},
 			func(v *cadenya.Agent) *cadenya.ResourceMetadata { return v.Metadata })
+	case *config.SkillSpec:
+		// The API takes a skill's body beside its spec.
+		body := &cadenya.AgentSkillSpec{Key: spec.Key, Description: spec.Description, Frontmatter: spec.Frontmatter}
+		metadata, err = save(existing == nil,
+			func() (*cadenya.AgentSkillDetail, error) {
+				content := ""
+				if spec.Content != nil {
+					content = *spec.Content
+				}
+				return c.Agents().Skills().Create(ctx, parent, &cadenya.AgentSkillCreateParams{Metadata: create, Spec: body, Content: content})
+			},
+			func() (*cadenya.AgentSkillDetail, error) {
+				return c.Agents().Skills().Update(ctx, parent, id, &cadenya.AgentSkillUpdateParams{Metadata: update, Spec: body, Content: spec.Content, UpdateMask: &r.Mask})
+			},
+			func(v *cadenya.AgentSkillDetail) *cadenya.ResourceMetadata { return v.Metadata })
 	case *cadenya.AgentVariationSpec:
 		metadata, err = save(existing == nil,
 			func() (*cadenya.AgentVariation, error) {
@@ -380,8 +409,29 @@ func checkChildren(ctx context.Context, c *cadenya.Client, r *remote, bundle str
 				return err
 			}
 		}
-		// The API refuses to delete an agent while a widget is bound to it.
+		skillPage, err := c.Agents().Skills().List(ctx, r.ID, nil)
+		skills, err := all(ctx, skillPage, err)
+		if err != nil {
+			return err
+		}
+		for _, item := range skills {
+			if err := check(item.Metadata); err != nil {
+				return err
+			}
+		}
+		// Deleting the agent would leave its memory behind, read by nothing.
 		agentID := r.ID
+		layerPage, err := c.MemoryLayers().List(ctx, &cadenya.MemoryLayerListParams{AgentID: &agentID})
+		layers, err := all(ctx, layerPage, err)
+		if err != nil {
+			return err
+		}
+		for _, l := range layers {
+			if l.Metadata == nil || l.Metadata.Labels[config.BundleLabel] != bundle {
+				return fmt.Errorf("cannot delete %s: a memory layer outside bundle %q belongs to it", r.Key, bundle)
+			}
+		}
+		// The API refuses to delete an agent while a widget is bound to it.
 		widgetPage, err := c.Widgets().List(ctx, &cadenya.WidgetListParams{AgentID: &agentID})
 		widgets, err := all(ctx, widgetPage, err)
 		if err != nil {
@@ -434,7 +484,7 @@ type outside struct {
 
 // scanOutside lists every agent, variation, and widget in the workspace and
 // fails if one outside the bundle refers to a resource the plan deletes. The
-// API refuses some of those deletes (an assigned memory layer, a pinned
+// API refuses some of those deletes (an assigned skill, a pinned
 // variation) and allows others (a tool), but either way deleting it would
 // break a resource this bundle doesn't own. It lists the whole workspace, so
 // Build calls it only when the plan deletes something.

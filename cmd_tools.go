@@ -16,6 +16,191 @@ func toolsCommand() *cli.Command {
 		DisableSliceFlagSeparator: true,
 		Commands: []*cli.Command{
 			{
+				Name:                      "list-set-skills",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "List a tool set's skills",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+					&cli.StringFlag{Name: "workspace-id", Usage: "Workspace ID."},
+					&cli.StringFlag{Name: "tool-set-id", Usage: "Required. Tool set ID. Accepts the canonical `toolset_…` form or the `external_id:<value>` form."},
+					&cli.Int32Flag{Name: "limit", Usage: "Maximum number of results to return."},
+					&cli.StringFlag{Name: "cursor", Usage: "Pagination cursor from previous response."},
+					&cli.StringFlag{Name: "query", Usage: "Free-form search over name and description."},
+					&cli.StringSliceFlag{Name: "states", Usage: "Filter by state. Multiple values are OR'd together. When empty, archived skills are left out. (one of: STATE_UNSPECIFIED, STATE_AVAILABLE, STATE_OMITTED, STATE_ARCHIVED)"},
+					&cli.StringFlag{Name: "sort-order", Usage: "Sort order for results (asc or desc by creation time)."},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 0 {
+						return cli.Exit(fmt.Sprintf("unexpected positional arguments: %v", cmd.Args().Slice()), 2)
+					}
+					_display := displayMode(cmd, "table")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
+					_missing := []string{}
+					if !cmd.IsSet("tool-set-id") {
+						_missing = append(_missing, "--tool-set-id")
+					}
+					if len(_missing) > 0 {
+						return cli.Exit("required flag(s) not set: "+strings.Join(_missing, ", "), 2)
+					}
+					for _, _v := range cmd.StringSlice("states") {
+						if !isOneOf(_v, []string{"STATE_UNSPECIFIED", "STATE_AVAILABLE", "STATE_OMITTED", "STATE_ARCHIVED"}) {
+							return cli.Exit(fmt.Sprintf("--states: invalid value %q (valid: STATE_UNSPECIFIED, STATE_AVAILABLE, STATE_OMITTED, STATE_ARCHIVED)", _v), 2)
+						}
+					}
+					var converted commands.ToolsListSetSkillsConversion
+					if err := commands.ConvertToolsListSetSkills(cmd, &converted); err != nil {
+						return err
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					page, err := client.ToolSets().Tools().ListSetSkills(ctx, &converted.Params)
+					if err != nil {
+						return err
+					}
+					return renderDisplay(_display, _columns, true, map[string]any{"items": page.Items, "nextCursor": page.NextCursor})
+				},
+			},
+			{
+				Name:                      "retrieve-set-skill",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "Get a tool set's skill",
+				ArgsUsage:                 "<id>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+					&cli.StringFlag{Name: "workspace-id", Usage: "Workspace ID."},
+					&cli.StringFlag{Name: "tool-set-id", Usage: "Required. Tool set ID. Accepts the canonical `toolset_…` form or the `external_id:<value>` form."},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 1 {
+						return cli.Exit(fmt.Sprintf("expected exactly 1 positional argument(s) (<id>), got %d", cmd.Args().Len()), 2)
+					}
+					if strings.TrimSpace(cmd.Args().Get(0)) == "" {
+						return cli.Exit("<id> must not be empty", 2)
+					}
+					_display := displayMode(cmd, "table")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
+					_missing := []string{}
+					if !cmd.IsSet("tool-set-id") {
+						_missing = append(_missing, "--tool-set-id")
+					}
+					if len(_missing) > 0 {
+						return cli.Exit("required flag(s) not set: "+strings.Join(_missing, ", "), 2)
+					}
+					pos0 := cmd.Args().Get(0) // id
+					var converted commands.ToolsRetrieveSetSkillConversion
+					if err := commands.ConvertToolsRetrieveSetSkill(cmd, &converted); err != nil {
+						return err
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					out, err := client.ToolSets().Tools().RetrieveSetSkill(ctx, pos0, &converted.Params)
+					if err != nil {
+						return err
+					}
+					return renderDisplay(_display, _columns, false, out)
+				},
+			},
+			{
+				Name:                      "omit-set-skill",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "Omit a tool set's skill",
+				ArgsUsage:                 "<id>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+					&cli.StringFlag{Name: "workspace-id", Usage: "Workspace ID."},
+					&cli.StringFlag{Name: "tool-set-id", Usage: "Required. Tool set ID. Accepts the canonical `toolset_…` form or the `external_id:<value>` form."},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 1 {
+						return cli.Exit(fmt.Sprintf("expected exactly 1 positional argument(s) (<id>), got %d", cmd.Args().Len()), 2)
+					}
+					if strings.TrimSpace(cmd.Args().Get(0)) == "" {
+						return cli.Exit("<id> must not be empty", 2)
+					}
+					_display := displayMode(cmd, "table")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
+					_missing := []string{}
+					if !cmd.IsSet("tool-set-id") {
+						_missing = append(_missing, "--tool-set-id")
+					}
+					if len(_missing) > 0 {
+						return cli.Exit("required flag(s) not set: "+strings.Join(_missing, ", "), 2)
+					}
+					pos0 := cmd.Args().Get(0) // id
+					var converted commands.ToolsOmitSetSkillConversion
+					if err := commands.ConvertToolsOmitSetSkill(cmd, &converted); err != nil {
+						return err
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					out, err := client.ToolSets().Tools().OmitSetSkill(ctx, pos0, &converted.Params)
+					if err != nil {
+						return err
+					}
+					return renderDisplay(_display, _columns, false, out)
+				},
+			},
+			{
+				Name:                      "restore-set-skill",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "Restore a tool set's skill",
+				ArgsUsage:                 "<id>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+					&cli.StringFlag{Name: "workspace-id", Usage: "Workspace ID."},
+					&cli.StringFlag{Name: "tool-set-id", Usage: "Required. Tool set ID. Accepts the canonical `toolset_…` form or the `external_id:<value>` form."},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 1 {
+						return cli.Exit(fmt.Sprintf("expected exactly 1 positional argument(s) (<id>), got %d", cmd.Args().Len()), 2)
+					}
+					if strings.TrimSpace(cmd.Args().Get(0)) == "" {
+						return cli.Exit("<id> must not be empty", 2)
+					}
+					_display := displayMode(cmd, "table")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
+					_missing := []string{}
+					if !cmd.IsSet("tool-set-id") {
+						_missing = append(_missing, "--tool-set-id")
+					}
+					if len(_missing) > 0 {
+						return cli.Exit("required flag(s) not set: "+strings.Join(_missing, ", "), 2)
+					}
+					pos0 := cmd.Args().Get(0) // id
+					var converted commands.ToolsRestoreSetSkillConversion
+					if err := commands.ConvertToolsRestoreSetSkill(cmd, &converted); err != nil {
+						return err
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					out, err := client.ToolSets().Tools().RestoreSetSkill(ctx, pos0, &converted.Params)
+					if err != nil {
+						return err
+					}
+					return renderDisplay(_display, _columns, false, out)
+				},
+			},
+			{
 				Name:                      "list",
 				DisableSliceFlagSeparator: true,
 				Usage:                     "List tools",

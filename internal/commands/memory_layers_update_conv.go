@@ -6,7 +6,7 @@ import (
 	sdk "go.cadenya.com/cadenya-go"
 )
 
-const bodySchemaMemoryLayersUpdate = "{\"$defs\":{\"MemoryLayerSpec\":{\"properties\":{\"description\":{\"description\":\"Human-readable description of the layer's purpose. Encouraged for\\n user-created layers; system-managed layers may have a generated description.\",\"type\":\"string\"},\"type\":{\"$ref\":\"MemoryLayerSpecType\"}},\"required\":[\"type\"],\"type\":\"object\"},\"MemoryLayerSpecType\":{\"enum\":[\"MEMORY_LAYER_TYPE_EPISODIC\",\"MEMORY_LAYER_TYPE_SKILLS\"],\"enumShort\":{\"episodic\":\"MEMORY_LAYER_TYPE_EPISODIC\",\"skills\":\"MEMORY_LAYER_TYPE_SKILLS\"},\"type\":\"string\"},\"UpdateResourceMetadata\":{\"properties\":{\"externalId\":{\"description\":\"External ID for the resource (e.g., a workflow ID from an external system)\",\"type\":\"string\"},\"labels\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Key-value pairs for categorization and filtering. Values are 0-63\\n alphanumeric characters with \\\"-\\\", \\\"_\\\", or \\\".\\\" allowed between; keys\\n follow the same shape and additionally accept an optional DNS-subdomain\\n prefix (e.g. \\\"cadenya.com/\\\") of at most 253 characters.\\n Examples: {\\\"environment\\\": \\\"production\\\", \\\"team\\\": \\\"platform\\\", \\\"version\\\": \\\"v2\\\"}\",\"type\":\"object\"},\"name\":{\"description\":\"Human-readable name for the resource (e.g., \\\"Customer Support Agent\\\", \\\"Email Tool\\\")\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}},\"properties\":{\"metadata\":{\"$ref\":\"UpdateResourceMetadata\"},\"spec\":{\"$ref\":\"MemoryLayerSpec\"},\"updateMask\":{\"type\":\"string\"}},\"type\":\"object\"}"
+const bodySchemaMemoryLayersUpdate = "{\"$defs\":{\"MemoryLayerSpec\":{\"properties\":{\"agentId\":{\"description\":\"The agent this memory belongs to. Required on create, where it accepts\\n the canonical agent_… ID or external_id:<value>; reads return the\\n canonical ID. Cannot be changed. Empty only on layers created before\\n layers belonged to agents; no objective reads those by scope.\",\"type\":\"string\"},\"description\":{\"description\":\"Human-readable description of the layer's purpose. Layers the runtime\\n creates have a generated description.\",\"type\":\"string\"},\"episodicKey\":{\"description\":\"Separates several layers of the same agent, tenant and subject. An\\n objective created with this episodic_memory key reads and writes the\\n layer; a layer with no key is read by every objective in its scope.\\n Optional on create; cannot be changed.\",\"type\":\"string\"}},\"required\":[\"agentId\"],\"type\":\"object\"},\"UpdateResourceMetadata\":{\"properties\":{\"externalId\":{\"description\":\"External ID for the resource (e.g., a workflow ID from an external system)\",\"type\":\"string\"},\"labels\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"Key-value pairs for categorization and filtering. Values are 0-63\\n alphanumeric characters with \\\"-\\\", \\\"_\\\", or \\\".\\\" allowed between; keys\\n follow the same shape and additionally accept an optional DNS-subdomain\\n prefix (e.g. \\\"cadenya.com/\\\") of at most 253 characters.\\n Examples: {\\\"environment\\\": \\\"production\\\", \\\"team\\\": \\\"platform\\\", \\\"version\\\": \\\"v2\\\"}\",\"type\":\"object\"},\"name\":{\"description\":\"Human-readable name for the resource (e.g., \\\"Customer Support Agent\\\", \\\"Email Tool\\\")\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}},\"properties\":{\"metadata\":{\"$ref\":\"UpdateResourceMetadata\"},\"spec\":{\"$ref\":\"MemoryLayerSpec\"},\"updateMask\":{\"type\":\"string\"}},\"type\":\"object\"}"
 
 // MemoryLayersUpdateConversion is the typed request produced from one urfave command.
 type MemoryLayersUpdateConversion struct {
@@ -62,21 +62,30 @@ func ConvertMemoryLayersUpdate(cmd *cli.Command, out *MemoryLayersUpdateConversi
 			return cli.Exit(err.Error(), 2)
 		}
 	}
-	if cmd.IsSet("type") {
-		_v, err := enumSpec{Values: []string{"MEMORY_LAYER_TYPE_EPISODIC", "MEMORY_LAYER_TYPE_SKILLS"}, Short: []string{"episodic", "skills"}}.parse("type", cmd.String("type"))
-		if err != nil {
-			return cli.Exit(err.Error(), 2)
-		}
-		if err := _body.set("type", []string{"spec", "type"}, _v); err != nil {
-			return cli.Exit(err.Error(), 2)
-		}
-	}
 	if cmd.IsSet("description") {
 		_v, err := stringArg("description", cmd.String("description"))
 		if err != nil {
 			return cli.Exit(err.Error(), 2)
 		}
 		if err := _body.set("description", []string{"spec", "description"}, _v); err != nil {
+			return cli.Exit(err.Error(), 2)
+		}
+	}
+	if cmd.IsSet("agent-id") {
+		_v, err := stringArg("agent-id", cmd.String("agent-id"))
+		if err != nil {
+			return cli.Exit(err.Error(), 2)
+		}
+		if err := _body.set("agent-id", []string{"spec", "agentId"}, _v); err != nil {
+			return cli.Exit(err.Error(), 2)
+		}
+	}
+	if cmd.IsSet("episodic-key") {
+		_v, err := stringArg("episodic-key", cmd.String("episodic-key"))
+		if err != nil {
+			return cli.Exit(err.Error(), 2)
+		}
+		if err := _body.set("episodic-key", []string{"spec", "episodicKey"}, _v); err != nil {
 			return cli.Exit(err.Error(), 2)
 		}
 	}
@@ -96,7 +105,7 @@ func ConvertMemoryLayersUpdate(cmd *cli.Command, out *MemoryLayersUpdateConversi
 			_ = _body.set("update-mask", []string{"updateMask"}, _mask)
 		}
 	}
-	if err := _body.finish(_schema, map[string]string{"metadata": "--metadata", "metadata.name": "--name", "metadata.externalId": "--external-id", "metadata.labels": "--label", "spec": "--spec", "spec.type": "--type", "spec.description": "--description", "updateMask": "--update-mask"}, _strict); err != nil {
+	if err := _body.finish(_schema, map[string]string{"metadata": "--metadata", "metadata.name": "--name", "metadata.externalId": "--external-id", "metadata.labels": "--label", "spec": "--spec", "spec.description": "--description", "spec.agentId": "--agent-id", "spec.episodicKey": "--episodic-key", "updateMask": "--update-mask"}, _strict); err != nil {
 		return cli.Exit(err.Error(), 2)
 	}
 	_ = _rawBody

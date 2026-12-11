@@ -76,6 +76,12 @@ func Load(dir, bundleKey string) (*Bundle, error) {
 				return nil, err
 			}
 			for _, child := range children {
+				if child.IsDir() && group.parent == Agent && child.Name() == skillsDir {
+					if err := b.loadSkills(filepath.Join(path, e.Name(), skillsDir), parent.ExternalID, bundleKey); err != nil {
+						return nil, err
+					}
+					continue
+				}
 				if child.IsDir() {
 					return nil, fmt.Errorf("%s: unexpected nested directory %q", filepath.Join(path, e.Name()), child.Name())
 				}
@@ -123,6 +129,33 @@ func Load(dir, bundleKey string) (*Bundle, error) {
 		}
 	}
 	return b, nil
+}
+
+// skillsDir is the directory, inside an agent's own, that holds its skills.
+const skillsDir = "skills"
+
+// loadSkills reads the skills of the agent with the given external ID.
+func (b *Bundle) loadSkills(dir, agent, bundleKey string) error {
+	entries, err := readDir(dir)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			return fmt.Errorf("%s: unexpected nested directory %q", dir, e.Name())
+		}
+		if !isYAML(e.Name()) {
+			continue
+		}
+		r, err := loadResource(filepath.Join(dir, e.Name()), Skill, agent, bundleKey)
+		if err != nil {
+			return err
+		}
+		if err := b.add(r); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (b *Bundle) add(r *Resource) error {
@@ -223,6 +256,8 @@ func loadResource(path string, kind Kind, parent, bundleKey string) (*Resource, 
 		r.Spec = &MemoryEntrySpec{}
 	case Agent:
 		r.Spec = &cadenya.AgentSpec{}
+	case Skill:
+		r.Spec = &SkillSpec{}
 	case Variation:
 		r.Spec = &cadenya.AgentVariationSpec{}
 	case Widget:
@@ -242,6 +277,9 @@ func loadResource(path string, kind Kind, parent, bundleKey string) (*Resource, 
 	}
 	if entry, ok := r.Spec.(*MemoryEntrySpec); ok && entry.Key == "" {
 		entry.Key = id
+	}
+	if skill, ok := r.Spec.(*SkillSpec); ok && skill.Key == "" {
+		skill.Key = id
 	}
 	if err := validateSpec(r.Spec); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
@@ -268,7 +306,18 @@ func updateMask(kind Kind, spec map[string]any) string {
 	} else {
 		fields = append(fields, "metadata.name", "metadata.externalId", "metadata.labels")
 		for k := range spec {
-			fields = append(fields, "spec."+k)
+			switch {
+			case kind == Skill && k == "content":
+				// The API takes a skill's body beside its spec.
+				fields = append(fields, "content")
+			case kind == Skill && k == "key":
+			default:
+				fields = append(fields, "spec."+k)
+			}
+		}
+		if kind == Skill {
+			// key is always sent: it defaults to the external ID.
+			fields = append(fields, "spec.key")
 		}
 	}
 	sort.Strings(fields)
