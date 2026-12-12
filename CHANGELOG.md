@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/cadenya/cadenya-cli/compare/v1.15.0...v1.16.0) (2026-12-12)
+
+
+### Features
+
+* revisions commands and the 1.13.0 Go SDK ([#79](https://github.com/cadenya/cadenya-cli/issues/79)) ([bfe2103](https://github.com/cadenya/cadenya-cli/commit/bfe210305f3a3ab5cd3fe87d579d119dc28e84e4))
+
 ## [1.15.0](https://github.com/cadenya/cadenya-cli/compare/v1.14.0...v1.15.0) (2026-12-11)
 
 
