@@ -72,7 +72,7 @@ func memoryLayersCommand() *cli.Command {
 					&cli.StringFlag{Name: "spec", Usage: "YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.StringFlag{Name: "description", Usage: "Human-readable description of the layer's purpose. Layers the runtime creates have a generated description."},
 					&cli.StringFlag{Name: "agent-id", Usage: "Required. The agent this memory belongs to. Required on create, where it accepts the canonical agent_… ID or external_id:<value>; reads return the canonical ID. Cannot…."},
-					&cli.StringFlag{Name: "episodic-key", Usage: "Separates several layers of the same agent, tenant and subject. An objective created with this episodic_memory key reads and writes the layer; a layer with no…."},
+					&cli.StringFlag{Name: "episodic-key", Usage: "Required. Separates several layers of the same agent, tenant and subject. An objective created with this episodic_memory key reads and writes the layer; a layer with no…."},
 					&cli.StringFlag{Name: "tenant", Usage: "Optional tenant assertion: narrows the layer to the customer's org or company. Upserts the tenant record, the same way as on CreateObjectiveRequest, so a layer…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.StringFlag{Name: "tenant-id", Usage: "The tenant identifier in the customer's namespace (e.g. \"acme-corp\"). Stored as the tenant record's external_id; stable across requests."},
 					&cli.StringFlag{Name: "tenant-name", Usage: "Optional human-readable name for the tenant. Updates the tenant record's name on every assertion that provides it."},

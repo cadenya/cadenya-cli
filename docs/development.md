@@ -27,6 +27,8 @@ Edits a reference build does not reproduce:
 
 * `workspaces create --temporary` and `workspaces claim-status` are hand-written in `workspaces_temporary.go` and `temporary.go`, and `main.go` attaches them to the generated `workspaces` group. The create call goes to the provisioning host, which has no SDK target, and claim status is called over HTTP until the Go SDK has it. `newClient` falls back to `./.cadenya/temporary.json` after the stored login.
 * `APIKeySpec` lists `allWorkspaces` and `workspaceAssignments` as required so SDK responses are non-nullable. A request needs only one of them, so the body schemas in `api_keys_create_conv.go` and `api_keys_update_conv.go` carry an empty `required` list for that spec; the API rejects a create that sets neither.
+* `revisions list` shows the resource type, resource name, revision number and action in its table, in place of the default external ID column: a revision has no external ID, and the default columns do not say what changed.
+* `revisions create` asks only for a name in the snapshot's metadata. `ResourceMetadata` lists `externalId` and `labels` as required so SDK responses are non-nullable, and a proposal carries that same message; the body schema in `revisions_create_conv.go`, the flag help in `cmd_revisions.go` and the `revisions create` entry in `schemas.go` drop the requirement.
 
 ## Releasing
 
