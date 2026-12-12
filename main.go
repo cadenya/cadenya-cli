@@ -89,6 +89,7 @@ func newRootCommand() *cli.Command {
 			modelsCommand(),
 			memoryLayersCommand(),
 			objectivesCommand(),
+			revisionsCommand(),
 			toolSearchCommand(),
 			tenantsCommand(),
 			trustedEndpointsCommand(),
