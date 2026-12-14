@@ -41,7 +41,7 @@ func toolSetSecretsCommand() *cli.Command {
 					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
-					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}}
+					_columns := secretColumns
 					pos0 := cmd.Args().Get(0) // tool-set-id
 					var converted commands.ToolSetSecretsListConversion
 					if err := commands.ConvertToolSetSecretsList(cmd, &converted); err != nil {
@@ -71,7 +71,9 @@ func toolSetSecretsCommand() *cli.Command {
 					&cli.StringFlag{Name: "external-id", Usage: "External ID for the resource (e.g., a workflow ID from an external system)."},
 					&cli.StringSliceFlag{Name: "label", Usage: "Key-value pairs for categorization and filtering. Values are 0-63 alphanumeric characters with \"-\", \"_\", or \".\" allowed between; keys follow the same shape and…. KEY=VALUE (repeatable; or a document)."},
 					&cli.StringFlag{Name: "spec", Usage: "YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
-					&cli.StringFlag{Name: "value", Usage: "The secret value. Required on create. It is write-only: no read returns it, and a revision snapshot never holds it."},
+					&cli.StringFlag{Name: "value", Usage: "The secret value. It is write-only: no read returns it, and a revision snapshot never holds it. Set this or `remote`, not both; on create one of them is…."},
+					&cli.StringFlag{Name: "remote", Usage: "Fetch the value from an endpoint you host each time a template needs it, instead of storing it. Cadenya POSTs a signed RemoteSecretRequest to the URL and uses…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
+					&cli.StringFlag{Name: "remote-url", Usage: "The HTTPS endpoint Cadenya sends the request to. Its host must be one of the account's trusted endpoints. The URL may not contain credentials, a fragment or…."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
@@ -87,8 +89,8 @@ func toolSetSecretsCommand() *cli.Command {
 					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
-					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("value")}
+					_columns := secretColumns
+					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("value"), cmd.String("remote"), cmd.String("remote-url")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					if err := stdinBudget(_stdinInputs); err != nil {
 						return cli.Exit(err.Error(), 2)
@@ -135,7 +137,7 @@ func toolSetSecretsCommand() *cli.Command {
 					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
-					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}}
+					_columns := secretColumns
 					pos0 := cmd.Args().Get(0) // tool-set-id
 					pos1 := cmd.Args().Get(1) // id
 					var converted commands.ToolSetSecretsRetrieveConversion
@@ -205,7 +207,9 @@ func toolSetSecretsCommand() *cli.Command {
 					&cli.StringFlag{Name: "external-id", Usage: "External ID for the resource (e.g., a workflow ID from an external system)."},
 					&cli.StringSliceFlag{Name: "label", Usage: "Key-value pairs for categorization and filtering. Values are 0-63 alphanumeric characters with \"-\", \"_\", or \".\" allowed between; keys follow the same shape and…. KEY=VALUE (repeatable; or a document)."},
 					&cli.StringFlag{Name: "spec", Usage: "YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
-					&cli.StringFlag{Name: "value", Usage: "The secret value. Required on create. It is write-only: no read returns it, and a revision snapshot never holds it."},
+					&cli.StringFlag{Name: "value", Usage: "The secret value. It is write-only: no read returns it, and a revision snapshot never holds it. Set this or `remote`, not both; on create one of them is…."},
+					&cli.StringFlag{Name: "remote", Usage: "Fetch the value from an endpoint you host each time a template needs it, instead of storing it. Cadenya POSTs a signed RemoteSecretRequest to the URL and uses…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
+					&cli.StringFlag{Name: "remote-url", Usage: "The HTTPS endpoint Cadenya sends the request to. Its host must be one of the account's trusted endpoints. The URL may not contain credentials, a fragment or…."},
 					&cli.StringFlag{Name: "update-mask", Usage: "Fields to update."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
@@ -225,8 +229,8 @@ func toolSetSecretsCommand() *cli.Command {
 					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
-					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("value"), cmd.String("update-mask")}
+					_columns := secretColumns
+					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("value"), cmd.String("remote"), cmd.String("remote-url"), cmd.String("update-mask")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					if err := stdinBudget(_stdinInputs); err != nil {
 						return cli.Exit(err.Error(), 2)

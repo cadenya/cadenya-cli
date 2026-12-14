@@ -847,6 +847,45 @@ func (b *bodyBuilder) flagsUnder(prefix string) []string {
 	return out
 }
 
+// sourceOf names the inputs that set path: the flags recorded at the path or
+// beneath it, or else at its nearest recorded ancestor (a -f document records
+// only top-level keys).
+func (b *bodyBuilder) sourceOf(path []string) string {
+	if flags := unique(b.flagsUnder(dottedPath(path))); len(flags) > 0 {
+		return strings.Join(flags, ", ")
+	}
+	for i := len(path) - 1; i > 0; i-- {
+		if flags := unique(b.flags[dottedPath(path[:i])]); len(flags) > 0 {
+			return strings.Join(flags, ", ")
+		}
+	}
+	return "the request body"
+}
+
+// unset removes path and everything beneath it from the body, and forgets
+// the inputs recorded there, so a derived update mask no longer names them.
+func (b *bodyBuilder) unset(path []string) {
+	if len(path) == 0 {
+		return
+	}
+	if raw, ok := b.lookup(path[:len(path)-1]); ok {
+		if parent, ok := raw.(map[string]any); ok {
+			delete(parent, path[len(path)-1])
+		}
+	}
+	prefix := dottedPath(path)
+	for p := range b.paths {
+		if p == prefix || strings.HasPrefix(p, prefix+".") {
+			delete(b.paths, p)
+		}
+	}
+	for p := range b.flags {
+		if p == prefix || strings.HasPrefix(p, prefix+".") {
+			delete(b.flags, p)
+		}
+	}
+}
+
 func unique(items []string) []string {
 	seen := map[string]bool{}
 	var out []string

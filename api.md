@@ -9,6 +9,11 @@ Retrieves the current account for the token accessing the API
 ```sh
 cadenya accounts retrieve
 ```
+Clears cached remote secret values for the account
+
+```sh
+cadenya accounts clear-remote-secret-cache
+```
 Rotates the challenge token for the account
 
 ```sh
@@ -859,7 +864,7 @@ cadenya tool-sets secrets list <tool-set-id> [--workspace-id <value>] [--limit <
 Create a new tool set secret
 
 ```sh
-cadenya tool-sets secrets create <tool-set-id> [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--value <value>] [-f <doc>] [--dry-run]
+cadenya tool-sets secrets create <tool-set-id> [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--value <value>] [--remote-url <value>] [-f <doc>] [--dry-run]
 ```
 Get a tool set secret by ID
 
@@ -874,7 +879,7 @@ cadenya tool-sets secrets delete <tool-set-id> <id> [--workspace-id <value>]
 Update a tool set secret
 
 ```sh
-cadenya tool-sets secrets update <tool-set-id> <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--value <value>] [--update-mask <value>] [-f <doc>] [--dry-run]
+cadenya tool-sets secrets update <tool-set-id> <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--value <value>] [--remote-url <value>] [--update-mask <value>] [-f <doc>] [--dry-run]
 ```
 
 ## cadenya tool-sets tools
@@ -1029,7 +1034,7 @@ cadenya workspace-secrets list [--workspace-id <value>] [--limit <value>] [--cur
 Create a new workspace secret
 
 ```sh
-cadenya workspace-secrets create [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--value <value>] [-f <doc>] [--dry-run]
+cadenya workspace-secrets create [--workspace-id <value>] --name <value> [--external-id <value>] [--label KEY=VALUE]... [--value <value>] [--remote-url <value>] [-f <doc>] [--dry-run]
 ```
 Get a workspace secret by ID
 
@@ -1044,5 +1049,5 @@ cadenya workspace-secrets delete <id> [--workspace-id <value>]
 Update a workspace secret
 
 ```sh
-cadenya workspace-secrets update <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--value <value>] [--update-mask <value>] [-f <doc>] [--dry-run]
+cadenya workspace-secrets update <id> [--workspace-id <value>] [--name <value>] [--external-id <value>] [--label KEY=VALUE]... [--value <value>] [--remote-url <value>] [--update-mask <value>] [-f <doc>] [--dry-run]
 ```
