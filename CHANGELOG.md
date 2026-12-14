@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/cadenya/cadenya-cli/compare/v1.16.0...v1.17.0) (2026-12-14)
+
+
+### Features
+
+* remote secret sources, cache clearing, and the 1.14.0 Go SDK ([#81](https://github.com/cadenya/cadenya-cli/issues/81)) ([882cf01](https://github.com/cadenya/cadenya-cli/commit/882cf012ca44ac758aa3994201c636d872121cd6))
+
 ## [1.16.0](https://github.com/cadenya/cadenya-cli/compare/v1.15.0...v1.16.0) (2026-12-12)
 
 
