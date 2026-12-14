@@ -40,6 +40,31 @@ func accountsCommand() *cli.Command {
 				},
 			},
 			{
+				Name:                      "clear-remote-secret-cache",
+				DisableSliceFlagSeparator: true,
+				Usage:                     "Clears cached remote secret values for the account",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					if cmd.Args().Len() != 0 {
+						return cli.Exit(fmt.Sprintf("unexpected positional arguments: %v", cmd.Args().Slice()), 2)
+					}
+					_display := displayMode(cmd, "json")
+					if !isOneOf(_display, []string{"json", "yaml", "table", "extended"}) {
+						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
+					}
+					if _display != "json" && _display != "yaml" {
+						return cli.Exit("this command has no displayable response; use --display json", 2)
+					}
+					client, err := newClient(cmd)
+					if err != nil {
+						return err
+					}
+					return client.Accounts().ClearRemoteSecretCache(ctx)
+				},
+			},
+			{
 				Name:                      "rotate-challenge-token",
 				DisableSliceFlagSeparator: true,
 				Usage:                     "Rotates the challenge token for the account",

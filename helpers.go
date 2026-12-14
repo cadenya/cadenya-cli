@@ -62,6 +62,39 @@ type displayColumn struct {
 	header   string
 	path     []string
 	truncate int
+	// derive computes the cell from the whole row when a column is not a
+	// plain path, such as whether a secret is stored or remote.
+	derive func(row any) (any, bool)
+}
+
+// cellValue reads one column's value from a row.
+func cellValue(c displayColumn, row any) (any, bool) {
+	if c.derive != nil {
+		return c.derive(row)
+	}
+	return lookupPath(row, c.path)
+}
+
+// secretColumns are shared by the workspace and tool set secret commands.
+// No read returns a secret's value, so none is shown.
+var secretColumns = []displayColumn{
+	{header: "ID", path: []string{"metadata", "id"}},
+	{header: "EXTERNAL ID", path: []string{"metadata", "externalId"}},
+	{header: "NAME", path: []string{"metadata", "name"}},
+	{header: "SOURCE", derive: secretSource},
+	{header: "REMOTE URL", path: []string{"spec", "remote", "url"}, truncate: 48},
+	{header: "CREATED", path: []string{"metadata", "createdAt"}},
+}
+
+// secretSource reports "remote" for a secret fetched from a URL and
+// "stored" for one whose value Cadenya keeps.
+func secretSource(row any) (any, bool) {
+	if u, ok := lookupPath(row, []string{"spec", "remote", "url"}); ok {
+		if s, _ := u.(string); s != "" {
+			return "remote", true
+		}
+	}
+	return "stored", true
 }
 
 // displayMode resolves the effective mode: command-local flag, then the
@@ -175,7 +208,7 @@ func renderDisplay(mode string, columns []displayColumn, isPage bool, v any) err
 		for _, row := range rows {
 			cells := make([]string, len(columns))
 			for i, c := range columns {
-				value, present := lookupPath(row, c.path)
+				value, present := cellValue(c, row)
 				cells[i] = truncateCell(renderCell(value, present), c.truncate)
 			}
 			fmt.Fprintln(w, strings.Join(cells, "\t"))
@@ -192,7 +225,7 @@ func renderDisplay(mode string, columns []displayColumn, isPage bool, v any) err
 	for i, row := range rows {
 		fmt.Fprintf(os.Stdout, "-[ RECORD %d ]-\n", i+1)
 		for _, c := range columns {
-			value, present := lookupPath(row, c.path)
+			value, present := cellValue(c, row)
 			fmt.Fprintf(os.Stdout, "%-*s | %s\n", width, c.header, renderCell(value, present))
 		}
 	}
