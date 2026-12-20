@@ -96,6 +96,10 @@ func objectivesCommand() *cli.Command {
 					&cli.StringSliceFlag{Name: "client-tools-definition", Usage: "The tool definitions. Names must be unique within the list. One YAML/JSON document per occurrence (literal, @path, or -)."},
 					&cli.StringFlag{Name: "system-prompt", Usage: "Replaces the selected variation's system_prompt_template for this objective only. Rendered as Liquid with system_prompt_data (for example, {{…."},
 					&cli.StringFlag{Name: "sub-agent-inheritance", Usage: "Whether the sub-agents this objective starts receive its pinned_parameters and system_prompt_data. Unset means none do. A sub-agent that receives them gets a…. One of: none, direct, all."},
+					&cli.StringFlag{Name: "tracing-context", Usage: "The caller's trace context. When the workspace exports telemetry, each iteration's trace links to the caller's span, so the objective can be found from the…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
+					&cli.StringFlag{Name: "tracing-context-traceparent", Usage: "The W3C traceparent header value: version, trace ID, span ID and flags."},
+					&cli.StringFlag{Name: "tracing-context-tracestate", Usage: "The W3C tracestate header value. Passed along unchanged on the link."},
+					&cli.StringFlag{Name: "tracing-context-baggage", Usage: "The W3C baggage header value. Stored with the objective."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
@@ -109,7 +113,7 @@ func objectivesCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("agent-id"), cmd.String("variation-id"), cmd.String("metadata"), cmd.String("external-id"), cmd.String("first-user-message"), cmd.String("episodic-memory"), cmd.String("episodic-memory-key"), cmd.String("tenant"), cmd.String("tenant-id"), cmd.String("tenant-name"), cmd.String("subject"), cmd.String("subject-id"), cmd.String("subject-name"), cmd.String("client-tools"), cmd.String("system-prompt")}
+					_stdinInputs := []string{cmd.String("file"), cmd.String("agent-id"), cmd.String("variation-id"), cmd.String("metadata"), cmd.String("external-id"), cmd.String("first-user-message"), cmd.String("episodic-memory"), cmd.String("episodic-memory-key"), cmd.String("tenant"), cmd.String("tenant-id"), cmd.String("tenant-name"), cmd.String("subject"), cmd.String("subject-id"), cmd.String("subject-name"), cmd.String("client-tools"), cmd.String("system-prompt"), cmd.String("tracing-context"), cmd.String("tracing-context-traceparent"), cmd.String("tracing-context-tracestate"), cmd.String("tracing-context-baggage")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("system-prompt-data")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("secret")...)
@@ -1255,6 +1259,10 @@ func objectivesCommand() *cli.Command {
 					&cli.StringSliceFlag{Name: "client-tools-definition", Usage: "The tool definitions. Names must be unique within the list. One YAML/JSON document per occurrence (literal, @path, or -)."},
 					&cli.StringFlag{Name: "system-prompt", Usage: "Replaces the selected variation's system_prompt_template for this objective only. Rendered as Liquid with system_prompt_data (for example, {{…."},
 					&cli.StringFlag{Name: "sub-agent-inheritance", Usage: "Whether the sub-agents this objective starts receive its pinned_parameters and system_prompt_data. Unset means none do. A sub-agent that receives them gets a…. One of: none, direct, all."},
+					&cli.StringFlag{Name: "tracing-context", Usage: "The caller's trace context. When the workspace exports telemetry, each iteration's trace links to the caller's span, so the objective can be found from the…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
+					&cli.StringFlag{Name: "tracing-context-traceparent", Usage: "The W3C traceparent header value: version, trace ID, span ID and flags."},
+					&cli.StringFlag{Name: "tracing-context-tracestate", Usage: "The W3C tracestate header value. Passed along unchanged on the link."},
+					&cli.StringFlag{Name: "tracing-context-baggage", Usage: "The W3C baggage header value. Stored with the objective."},
 					&cli.BoolFlag{Name: "include-deltas", Usage: "Also stream transient assistantMessageDelta and reasoningDelta events: text fragments as the model generates them, ahead of the durable assistantMessage and…."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
@@ -1272,7 +1280,7 @@ func objectivesCommand() *cli.Command {
 					if _display != "json" {
 						return cli.Exit("streaming commands support only --display json (one JSON document per event)", 2)
 					}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("agent-id"), cmd.String("variation-id"), cmd.String("metadata"), cmd.String("external-id"), cmd.String("first-user-message"), cmd.String("episodic-memory"), cmd.String("episodic-memory-key"), cmd.String("tenant"), cmd.String("tenant-id"), cmd.String("tenant-name"), cmd.String("subject"), cmd.String("subject-id"), cmd.String("subject-name"), cmd.String("client-tools"), cmd.String("system-prompt")}
+					_stdinInputs := []string{cmd.String("file"), cmd.String("agent-id"), cmd.String("variation-id"), cmd.String("metadata"), cmd.String("external-id"), cmd.String("first-user-message"), cmd.String("episodic-memory"), cmd.String("episodic-memory-key"), cmd.String("tenant"), cmd.String("tenant-id"), cmd.String("tenant-name"), cmd.String("subject"), cmd.String("subject-id"), cmd.String("subject-name"), cmd.String("client-tools"), cmd.String("system-prompt"), cmd.String("tracing-context"), cmd.String("tracing-context-traceparent"), cmd.String("tracing-context-tracestate"), cmd.String("tracing-context-baggage")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("system-prompt-data")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("secret")...)
