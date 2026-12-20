@@ -92,6 +92,7 @@ func newRootCommand() *cli.Command {
 			revisionsCommand(),
 			toolSearchCommand(),
 			tenantsCommand(),
+			telemetryDestinationsCommand(),
 			trustedEndpointsCommand(),
 			toolSetsCommand(),
 			uploadsCommand(),
