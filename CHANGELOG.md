@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.18.0](https://github.com/cadenya/cadenya-cli/compare/v1.17.0...v1.18.0) (2026-12-20)
+
+
+### Features
+
+* telemetry destinations, tracing context, and the 1.15.0 Go SDK ([#83](https://github.com/cadenya/cadenya-cli/issues/83)) ([27d0804](https://github.com/cadenya/cadenya-cli/commit/27d0804cd514e692eca4312fd28fa5b45372d2e6))
+
 ## [1.17.0](https://github.com/cadenya/cadenya-cli/compare/v1.16.0...v1.17.0) (2026-12-14)
 
 
