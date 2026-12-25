@@ -81,6 +81,9 @@ func agentSchedulesCommand() *cli.Command {
 					&cli.StringFlag{Name: "variation-id", Usage: "Optional explicit variation. When unset, the agent's variation_selection_mode chooses per fire."},
 					&cli.StringSliceFlag{Name: "system-prompt-data", Usage: "Optional data rendered into the variation's system_prompt_template when each fired objective is created. If the agent has a system_prompt_data_schema, this…. KEY=VALUE, KEY:=JSON, or a YAML/JSON document (repeatable)."},
 					&cli.StringSliceFlag{Name: "first-user-message-data", Usage: "Optional data rendered into the variation's first_user_message_template when each fired objective is created. Separate from `system_prompt_data`, which renders…. KEY=VALUE, KEY:=JSON, or a YAML/JSON document (repeatable)."},
+					&cli.StringFlag{Name: "completion-notification", Usage: "Who to notify when an objective this schedule created completes. Unset sends nothing. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
+					&cli.StringSliceFlag{Name: "completion-notification-destination", Usage: "Where to send the notification. The same destination may not be listed twice. One YAML/JSON document per occurrence (literal, @path, or -)."},
+					&cli.BoolFlag{Name: "completion-notification-include-last-assistant-message", Usage: "Include the agent's last message in the notification, or its structured output when the agent has an output definition. Off by default, because it sends the…."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},
@@ -97,12 +100,13 @@ func agentSchedulesCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("schedule"), cmd.String("schedule-timezone"), cmd.String("first-user-message"), cmd.String("variation-id")}
+					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("schedule"), cmd.String("schedule-timezone"), cmd.String("first-user-message"), cmd.String("variation-id"), cmd.String("completion-notification")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("schedule-calendar")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("schedule-interval")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("system-prompt-data")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("first-user-message-data")...)
+					_stdinInputs = append(_stdinInputs, cmd.StringSlice("completion-notification-destination")...)
 					if err := stdinBudget(_stdinInputs); err != nil {
 						return cli.Exit(err.Error(), 2)
 					}
@@ -227,6 +231,9 @@ func agentSchedulesCommand() *cli.Command {
 					&cli.StringFlag{Name: "variation-id", Usage: "Optional explicit variation. When unset, the agent's variation_selection_mode chooses per fire."},
 					&cli.StringSliceFlag{Name: "system-prompt-data", Usage: "Optional data rendered into the variation's system_prompt_template when each fired objective is created. If the agent has a system_prompt_data_schema, this…. KEY=VALUE, KEY:=JSON, or a YAML/JSON document (repeatable)."},
 					&cli.StringSliceFlag{Name: "first-user-message-data", Usage: "Optional data rendered into the variation's first_user_message_template when each fired objective is created. Separate from `system_prompt_data`, which renders…. KEY=VALUE, KEY:=JSON, or a YAML/JSON document (repeatable)."},
+					&cli.StringFlag{Name: "completion-notification", Usage: "Who to notify when an objective this schedule created completes. Unset sends nothing. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
+					&cli.StringSliceFlag{Name: "completion-notification-destination", Usage: "Where to send the notification. The same destination may not be listed twice. One YAML/JSON document per occurrence (literal, @path, or -)."},
+					&cli.BoolFlag{Name: "completion-notification-include-last-assistant-message", Usage: "Include the agent's last message in the notification, or its structured output when the agent has an output definition. Off by default, because it sends the…."},
 					&cli.StringFlag{Name: "update-mask", Usage: "Fields to update."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
@@ -247,12 +254,13 @@ func agentSchedulesCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("schedule"), cmd.String("schedule-timezone"), cmd.String("first-user-message"), cmd.String("variation-id"), cmd.String("update-mask")}
+					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("schedule"), cmd.String("schedule-timezone"), cmd.String("first-user-message"), cmd.String("variation-id"), cmd.String("completion-notification"), cmd.String("update-mask")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("schedule-calendar")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("schedule-interval")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("system-prompt-data")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("first-user-message-data")...)
+					_stdinInputs = append(_stdinInputs, cmd.StringSlice("completion-notification-destination")...)
 					if err := stdinBudget(_stdinInputs); err != nil {
 						return cli.Exit(err.Error(), 2)
 					}

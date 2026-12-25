@@ -254,6 +254,7 @@ func workspaceAdminCommand() *cli.Command {
 					&cli.StringFlag{Name: "workspace-id", Usage: "The workspace whose members will be listed (path)."},
 					&cli.Int32Flag{Name: "limit", Usage: "Maximum number of results to return"},
 					&cli.StringFlag{Name: "cursor", Usage: "Pagination cursor from previous response"},
+					&cli.StringFlag{Name: "query", Usage: "Free-form search over member name and email. Case-insensitive substring match; empty returns all members."},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
 					if cmd.Args().Len() != 0 {
