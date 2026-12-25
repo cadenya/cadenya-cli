@@ -24,6 +24,9 @@ func ConvertWorkspaceAdminListMembers(cmd *cli.Command, out *WorkspaceAdminListM
 	if cmd.IsSet("cursor") {
 		values["cursor"] = cmd.String("cursor")
 	}
+	if cmd.IsSet("query") {
+		values["query"] = cmd.String("query")
+	}
 	if err := decodeParams(values, &out.Params); err != nil {
 		return cli.Exit(err.Error(), 2)
 	}
