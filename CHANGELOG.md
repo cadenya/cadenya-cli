@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.0](https://github.com/cadenya/cadenya-cli/compare/v1.18.0...v1.19.0) (2026-12-25)
+
+
+### Features
+
+* schedule completion notifications, workspace members, and the 1.16.0 Go SDK ([#86](https://github.com/cadenya/cadenya-cli/issues/86)) ([53f0ebc](https://github.com/cadenya/cadenya-cli/commit/53f0ebc93481c3ad174fe212b4fa59c6f2a29d5d))
+
 ## [1.18.0](https://github.com/cadenya/cadenya-cli/compare/v1.17.0...v1.18.0) (2026-12-20)
 
 
