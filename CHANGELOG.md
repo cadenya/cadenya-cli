@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.0](https://github.com/cadenya/cadenya-cli/compare/v1.19.0...v1.20.0) (2026-12-27)
+
+
+### Features
+
+* schedule episodic memory keys, remote secrets in revision proposals, and the 1.17.0 Go SDK ([#88](https://github.com/cadenya/cadenya-cli/issues/88)) ([a6c6519](https://github.com/cadenya/cadenya-cli/commit/a6c6519411ce2ea83a3fa6d64b2fac5ad3d263ee))
+
 ## [1.19.0](https://github.com/cadenya/cadenya-cli/compare/v1.18.0...v1.19.0) (2026-12-25)
 
 
