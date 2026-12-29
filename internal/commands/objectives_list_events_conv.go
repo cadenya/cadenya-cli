@@ -39,6 +39,9 @@ func ConvertObjectivesListEvents(cmd *cli.Command, out *ObjectivesListEventsConv
 	if cmd.IsSet("labels") {
 		values["labels"] = cmd.String("labels")
 	}
+	if cmd.IsSet("judgement-feedback-id") {
+		values["judgementFeedbackId"] = cmd.String("judgement-feedback-id")
+	}
 	if err := decodeParams(values, &out.Params); err != nil {
 		return cli.Exit(err.Error(), 2)
 	}

@@ -28,10 +28,11 @@ func modelsCommand() *cli.Command {
 					&cli.StringFlag{Name: "external-id", Usage: "External ID for the resource (e.g., a workflow ID from an external system)."},
 					&cli.StringSliceFlag{Name: "label", Usage: "Key-value pairs for categorization and filtering. Values are 0-63 alphanumeric characters with \"-\", \"_\", or \".\" allowed between; keys follow the same shape and…. KEY=VALUE (repeatable; or a document)."},
 					&cli.StringFlag{Name: "spec", Usage: "YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
+					&cli.StringFlag{Name: "type", Usage: "Defaults to TYPE_LLM. Only language models can run agent variations. One of: llm, decision."},
 					&cli.StringFlag{Name: "provider", Usage: "Required. The model provider (e.g., \"anthropic\", \"openai\", \"google\")."},
 					&cli.StringFlag{Name: "family", Usage: "Required. The model family (e.g., \"claude-sonnet-4.6\", \"gpt-5.4\", \"gemini-2.5-flash\")."},
-					&cli.Int32Flag{Name: "max-input-tokens", Usage: "Required. Maximum number of input tokens the model supports."},
-					&cli.Int32Flag{Name: "max-output-tokens", Usage: "Required. Maximum number of output tokens the model can generate."},
+					&cli.Int32Flag{Name: "max-input-tokens", Usage: "Required. Maximum input tokens. Required for LLMs, zero if unknown for decision models."},
+					&cli.Int32Flag{Name: "max-output-tokens", Usage: "Required. Maximum output tokens. Required for LLMs, zero if unused for decision models."},
 					&cli.StringFlag{Name: "input-price-per-million-tokens", Usage: "Required. Cost per million input tokens in cents (e.g., 300 = $3.00). On reads this is the effective price: the catalog price unless Model.pricing_override replaces it.…."},
 					&cli.StringFlag{Name: "output-price-per-million-tokens", Usage: "Required. Cost per million output tokens in cents (e.g., 1500 = $15.00). Effective price on reads, see input_price_per_million_tokens."},
 					&cli.StringFlag{Name: "cached-input-price-per-million-tokens", Usage: "Cost per million input tokens served from the provider's prompt cache, in cents (e.g., 30 = $0.30). Cached tokens are a subset of the input tokens and are…."},
@@ -89,6 +90,7 @@ func modelsCommand() *cli.Command {
 					&cli.StringFlag{Name: "cursor", Usage: "Pagination cursor from previous response"},
 					&cli.StringFlag{Name: "prefix", Usage: "Filter by a prefix of the model's display name, external id, or id (case-insensitive). A model's external id is the form used in modelConfig.modelId, so a…"},
 					&cli.StringFlag{Name: "query", Usage: "Free-form search query"},
+					&cli.StringFlag{Name: "type", Usage: "Filter by provider operation. Omit to include both types. (one of: TYPE_UNSPECIFIED, TYPE_LLM, TYPE_DECISION)"},
 					&cli.StringFlag{Name: "state", Usage: "Filter by model state (one of: STATE_UNSPECIFIED, STATE_ENABLED, STATE_DISABLED)"},
 					&cli.StringFlag{Name: "ai-provider-key-id", Usage: "Filter to models provisioned on a specific AI provider key. Accepts the key's id or an \"external_id:\"-prefixed slug."},
 					&cli.BoolFlag{Name: "is-assigned", Usage: "Filter models to only ones assigned to an active agent variation/agent. Draft agents count as assigned; archived agents do not. Assignment does not imply…"},
@@ -105,6 +107,9 @@ func modelsCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}, {header: "PROVIDER", path: []string{"spec", "provider"}}, {header: "FAMILY", path: []string{"spec", "family"}}}
+					if cmd.IsSet("type") && !isOneOf(cmd.String("type"), []string{"TYPE_UNSPECIFIED", "TYPE_LLM", "TYPE_DECISION"}) {
+						return cli.Exit(fmt.Sprintf("--type: invalid value %q (valid: TYPE_UNSPECIFIED, TYPE_LLM, TYPE_DECISION)", cmd.String("type")), 2)
+					}
 					if cmd.IsSet("state") && !isOneOf(cmd.String("state"), []string{"STATE_UNSPECIFIED", "STATE_ENABLED", "STATE_DISABLED"}) {
 						return cli.Exit(fmt.Sprintf("--state: invalid value %q (valid: STATE_UNSPECIFIED, STATE_ENABLED, STATE_DISABLED)", cmd.String("state")), 2)
 					}
@@ -173,10 +178,11 @@ func modelsCommand() *cli.Command {
 					&cli.StringFlag{Name: "external-id", Usage: "External ID for the resource (e.g., a workflow ID from an external system)."},
 					&cli.StringSliceFlag{Name: "label", Usage: "Key-value pairs for categorization and filtering. Values are 0-63 alphanumeric characters with \"-\", \"_\", or \".\" allowed between; keys follow the same shape and…. KEY=VALUE (repeatable; or a document)."},
 					&cli.StringFlag{Name: "spec", Usage: "When any spec.* path is masked, send the complete spec (current values plus edits); it is validated as a whole. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
+					&cli.StringFlag{Name: "type", Usage: "Defaults to TYPE_LLM. Only language models can run agent variations. One of: llm, decision."},
 					&cli.StringFlag{Name: "provider", Usage: "The model provider (e.g., \"anthropic\", \"openai\", \"google\")."},
 					&cli.StringFlag{Name: "family", Usage: "The model family (e.g., \"claude-sonnet-4.6\", \"gpt-5.4\", \"gemini-2.5-flash\")."},
-					&cli.Int32Flag{Name: "max-input-tokens", Usage: "Maximum number of input tokens the model supports."},
-					&cli.Int32Flag{Name: "max-output-tokens", Usage: "Maximum number of output tokens the model can generate."},
+					&cli.Int32Flag{Name: "max-input-tokens", Usage: "Maximum input tokens. Required for LLMs, zero if unknown for decision models."},
+					&cli.Int32Flag{Name: "max-output-tokens", Usage: "Maximum output tokens. Required for LLMs, zero if unused for decision models."},
 					&cli.StringFlag{Name: "input-price-per-million-tokens", Usage: "Cost per million input tokens in cents (e.g., 300 = $3.00). On reads this is the effective price: the catalog price unless Model.pricing_override replaces it.…."},
 					&cli.StringFlag{Name: "output-price-per-million-tokens", Usage: "Cost per million output tokens in cents (e.g., 1500 = $15.00). Effective price on reads, see input_price_per_million_tokens."},
 					&cli.StringFlag{Name: "cached-input-price-per-million-tokens", Usage: "Cost per million input tokens served from the provider's prompt cache, in cents (e.g., 30 = $0.30). Cached tokens are a subset of the input tokens and are…."},

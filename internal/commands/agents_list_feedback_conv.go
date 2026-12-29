@@ -42,6 +42,15 @@ func ConvertAgentsListFeedback(cmd *cli.Command, out *AgentsListFeedbackConversi
 	if cmd.IsSet("labels") {
 		values["labels"] = cmd.String("labels")
 	}
+	if cmd.IsSet("submitted-by-type") {
+		values["submittedByType"] = cmd.String("submitted-by-type")
+	}
+	if cmd.IsSet("judge-id") {
+		values["judgeId"] = cmd.String("judge-id")
+	}
+	if cmd.IsSet("reviewable-only") {
+		values["reviewableOnly"] = cmd.Bool("reviewable-only")
+	}
 	if cmd.IsSet("include-info") {
 		values["includeInfo"] = cmd.Bool("include-info")
 	}

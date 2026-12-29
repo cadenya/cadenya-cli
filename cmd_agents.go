@@ -84,6 +84,7 @@ func agentsCommand() *cli.Command {
 					&cli.BoolFlag{Name: "always-include-subject-memories", Usage: "Always load the asserted subject's memories. Requires enable_episodic_memory. When an objective asserts a subject: * Every memory layer this agent has for that…."},
 					&cli.StringFlag{Name: "telemetry", Usage: "What this agent's objectives send to the workspace's telemetry destinations. An objective keeps the setting its agent had when the objective was created. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.StringFlag{Name: "telemetry-content-capture", Usage: "How much content spans carry. Defaults to CONTENT_CAPTURE_METADATA. One of: none, metadata, full."},
+					&cli.StringFlag{Name: "objective-idle-timeout", Usage: "Continuous time in WAITING before an objective becomes IDLE. Defaults to three hours. Each objective keeps its creation-time setting."},
 					&cli.StringFlag{Name: "default-variation", Usage: "Optional default variation to add to the agent on create. Its spec accepts assignments and skill_assignments using the same atomic validation as…. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.StringFlag{Name: "default-variation-name", Usage: "Human-readable name for the resource (e.g., \"Customer Support Agent\", \"Email Tool\")."},
 					&cli.StringFlag{Name: "default-variation-external-id", Usage: "External ID for the resource (e.g., a workflow ID from an external system)."},
@@ -130,7 +131,7 @@ func agentsCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("description"), cmd.String("webhook-events-url"), cmd.String("episodic-memory-ttl"), cmd.String("telemetry"), cmd.String("default-variation"), cmd.String("default-variation-name"), cmd.String("default-variation-external-id"), cmd.String("default-variation-system-prompt-template"), cmd.String("default-variation-discovery"), cmd.String("default-variation-constraints"), cmd.String("default-variation-constraints-inactivity-timeout"), cmd.String("default-variation-description"), cmd.String("default-variation-model"), cmd.String("default-variation-model-id"), cmd.String("default-variation-compaction"), cmd.String("default-variation-compaction-summarization"), cmd.String("default-variation-compaction-summarization-instructions"), cmd.String("default-variation-compaction-tool-result-clearing"), cmd.String("default-variation-first-user-message-template")}
+					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("description"), cmd.String("webhook-events-url"), cmd.String("episodic-memory-ttl"), cmd.String("telemetry"), cmd.String("objective-idle-timeout"), cmd.String("default-variation"), cmd.String("default-variation-name"), cmd.String("default-variation-external-id"), cmd.String("default-variation-system-prompt-template"), cmd.String("default-variation-discovery"), cmd.String("default-variation-constraints"), cmd.String("default-variation-constraints-inactivity-timeout"), cmd.String("default-variation-description"), cmd.String("default-variation-model"), cmd.String("default-variation-model-id"), cmd.String("default-variation-compaction"), cmd.String("default-variation-compaction-summarization"), cmd.String("default-variation-compaction-summarization-instructions"), cmd.String("default-variation-compaction-tool-result-clearing"), cmd.String("default-variation-first-user-message-template")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("system-prompt-data-schema")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("output-definition")...)
@@ -174,6 +175,9 @@ func agentsCommand() *cli.Command {
 					&cli.StringFlag{Name: "created-after", Usage: "Inclusive lower bound on feedback creation time."},
 					&cli.StringFlag{Name: "created-before", Usage: "Exclusive upper bound on feedback creation time."},
 					&cli.StringFlag{Name: "labels", Usage: "Filters by metadata labels. Comma-separated key=value pairs, e.g. \"env=prod,team=ai\". A resource matches only if every pair matches exactly (AND semantics)."},
+					&cli.StringFlag{Name: "submitted-by-type", Usage: "Filter by the type of profile that submitted the feedback. (one of: PROFILE_TYPE_UNSPECIFIED, PROFILE_TYPE_USER, PROFILE_TYPE_API_KEY, PROFILE_TYPE_SYSTEM, PROFILE_TYPE_JUDGE)"},
+					&cli.StringFlag{Name: "judge-id", Usage: "Limit feedback to this agent's judge, including archived judges."},
+					&cli.BoolFlag{Name: "reviewable-only", Usage: "Only include feedback flagged for review."},
 					&cli.BoolFlag{Name: "include-info", Usage: "When set to true you may use more of your alloted API rate-limit"},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
@@ -190,6 +194,9 @@ func agentsCommand() *cli.Command {
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}}
 					if cmd.IsSet("sentiment") && !isOneOf(cmd.String("sentiment"), []string{"FEEDBACK_SENTIMENT_UNSPECIFIED", "FEEDBACK_SENTIMENT_POSITIVE", "FEEDBACK_SENTIMENT_NEGATIVE"}) {
 						return cli.Exit(fmt.Sprintf("--sentiment: invalid value %q (valid: FEEDBACK_SENTIMENT_UNSPECIFIED, FEEDBACK_SENTIMENT_POSITIVE, FEEDBACK_SENTIMENT_NEGATIVE)", cmd.String("sentiment")), 2)
+					}
+					if cmd.IsSet("submitted-by-type") && !isOneOf(cmd.String("submitted-by-type"), []string{"PROFILE_TYPE_UNSPECIFIED", "PROFILE_TYPE_USER", "PROFILE_TYPE_API_KEY", "PROFILE_TYPE_SYSTEM", "PROFILE_TYPE_JUDGE"}) {
+						return cli.Exit(fmt.Sprintf("--submitted-by-type: invalid value %q (valid: PROFILE_TYPE_UNSPECIFIED, PROFILE_TYPE_USER, PROFILE_TYPE_API_KEY, PROFILE_TYPE_SYSTEM, PROFILE_TYPE_JUDGE)", cmd.String("submitted-by-type")), 2)
 					}
 					pos0 := cmd.Args().Get(0) // agent-id
 					var converted commands.AgentsListFeedbackConversion
@@ -347,6 +354,7 @@ func agentsCommand() *cli.Command {
 					&cli.BoolFlag{Name: "always-include-subject-memories", Usage: "Always load the asserted subject's memories. Requires enable_episodic_memory. When an objective asserts a subject: * Every memory layer this agent has for that…."},
 					&cli.StringFlag{Name: "telemetry", Usage: "What this agent's objectives send to the workspace's telemetry destinations. An objective keeps the setting its agent had when the objective was created. YAML/JSON document (literal, @path, or - for stdin).", TakesFile: true},
 					&cli.StringFlag{Name: "telemetry-content-capture", Usage: "How much content spans carry. Defaults to CONTENT_CAPTURE_METADATA. One of: none, metadata, full."},
+					&cli.StringFlag{Name: "objective-idle-timeout", Usage: "Continuous time in WAITING before an objective becomes IDLE. Defaults to three hours. Each objective keeps its creation-time setting."},
 					&cli.StringFlag{Name: "update-mask", Usage: "Fields to update."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
@@ -364,7 +372,7 @@ func agentsCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "NAME", path: []string{"metadata", "name"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
-					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("description"), cmd.String("webhook-events-url"), cmd.String("episodic-memory-ttl"), cmd.String("telemetry"), cmd.String("update-mask")}
+					_stdinInputs := []string{cmd.String("file"), cmd.String("metadata"), cmd.String("name"), cmd.String("external-id"), cmd.String("spec"), cmd.String("description"), cmd.String("webhook-events-url"), cmd.String("episodic-memory-ttl"), cmd.String("telemetry"), cmd.String("objective-idle-timeout"), cmd.String("update-mask")}
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("label")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("system-prompt-data-schema")...)
 					_stdinInputs = append(_stdinInputs, cmd.StringSlice("output-definition")...)
@@ -538,6 +546,7 @@ func agentsCommand() *cli.Command {
 					return renderDisplay(_display, _columns, false, out)
 				},
 			},
+			agentJudgesCommand(),
 			agentSchedulesCommand(),
 			agentSkillsCommand(),
 			agentVariationsCommand(),
