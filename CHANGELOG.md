@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/cadenya/cadenya-cli/compare/v1.20.0...v1.21.0) (2026-12-29)
+
+
+### Features
+
+* add agent judges, feedback filters, objective idle timeouts and model types ([#90](https://github.com/cadenya/cadenya-cli/issues/90)) ([b84a1d2](https://github.com/cadenya/cadenya-cli/commit/b84a1d2d41194e65e5d6f3ee39a681dd9240ae25))
+
 ## [1.20.0](https://github.com/cadenya/cadenya-cli/compare/v1.19.0...v1.20.0) (2026-12-27)
 
 
