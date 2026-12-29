@@ -28,7 +28,7 @@ func objectivesCommand() *cli.Command {
 					&cli.StringFlag{Name: "cursor", Usage: "Pagination cursor from previous response"},
 					&cli.StringFlag{Name: "agent-id", Usage: "Agent ID for filtering"},
 					&cli.StringFlag{Name: "parent-objective-id", Usage: "Optional filters"},
-					&cli.StringFlag{Name: "state", Usage: "Filter by state (one of: OBJECTIVE_STATE_UNSPECIFIED, OBJECTIVE_STATE_PENDING, OBJECTIVE_STATE_RUNNING, OBJECTIVE_STATE_WAITING, OBJECTIVE_STATE_FAILED, OBJECTIVE_STATE_CANCELLED, OBJECTIVE_STATE_FINALIZED, OBJECTIVE_STATE_TIMED_OUT, OBJECTIVE_STATE_INTERRUPTING)"},
+					&cli.StringFlag{Name: "state", Usage: "Filter by state (one of: OBJECTIVE_STATE_UNSPECIFIED, OBJECTIVE_STATE_PENDING, OBJECTIVE_STATE_RUNNING, OBJECTIVE_STATE_WAITING, OBJECTIVE_STATE_FAILED, OBJECTIVE_STATE_CANCELLED, OBJECTIVE_STATE_FINALIZED, OBJECTIVE_STATE_TIMED_OUT, OBJECTIVE_STATE_INTERRUPTING, OBJECTIVE_STATE_IDLE)"},
 					&cli.StringFlag{Name: "profile-id"},
 					&cli.StringFlag{Name: "sort-order", Usage: "Sort order for results (asc or desc by creation time)"},
 					&cli.BoolFlag{Name: "include-info", Usage: "When set to true you may use more of your alloted API rate-limit"},
@@ -48,8 +48,8 @@ func objectivesCommand() *cli.Command {
 						return cli.Exit(fmt.Sprintf("--display: invalid value %q (valid: json, yaml, table, extended)", _display), 2)
 					}
 					_columns := []displayColumn{{header: "ID", path: []string{"metadata", "id"}}, {header: "EXTERNAL ID", path: []string{"metadata", "externalId"}}, {header: "CREATED", path: []string{"metadata", "createdAt"}}, {header: "STATE", path: []string{"state"}}}
-					if cmd.IsSet("state") && !isOneOf(cmd.String("state"), []string{"OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING"}) {
-						return cli.Exit(fmt.Sprintf("--state: invalid value %q (valid: OBJECTIVE_STATE_UNSPECIFIED, OBJECTIVE_STATE_PENDING, OBJECTIVE_STATE_RUNNING, OBJECTIVE_STATE_WAITING, OBJECTIVE_STATE_FAILED, OBJECTIVE_STATE_CANCELLED, OBJECTIVE_STATE_FINALIZED, OBJECTIVE_STATE_TIMED_OUT, OBJECTIVE_STATE_INTERRUPTING)", cmd.String("state")), 2)
+					if cmd.IsSet("state") && !isOneOf(cmd.String("state"), []string{"OBJECTIVE_STATE_UNSPECIFIED", "OBJECTIVE_STATE_PENDING", "OBJECTIVE_STATE_RUNNING", "OBJECTIVE_STATE_WAITING", "OBJECTIVE_STATE_FAILED", "OBJECTIVE_STATE_CANCELLED", "OBJECTIVE_STATE_FINALIZED", "OBJECTIVE_STATE_TIMED_OUT", "OBJECTIVE_STATE_INTERRUPTING", "OBJECTIVE_STATE_IDLE"}) {
+						return cli.Exit(fmt.Sprintf("--state: invalid value %q (valid: OBJECTIVE_STATE_UNSPECIFIED, OBJECTIVE_STATE_PENDING, OBJECTIVE_STATE_RUNNING, OBJECTIVE_STATE_WAITING, OBJECTIVE_STATE_FAILED, OBJECTIVE_STATE_CANCELLED, OBJECTIVE_STATE_FINALIZED, OBJECTIVE_STATE_TIMED_OUT, OBJECTIVE_STATE_INTERRUPTING, OBJECTIVE_STATE_IDLE)", cmd.String("state")), 2)
 					}
 					var converted commands.ObjectivesListConversion
 					if err := commands.ConvertObjectivesList(cmd, &converted); err != nil {
@@ -422,6 +422,7 @@ func objectivesCommand() *cli.Command {
 					&cli.StringFlag{Name: "window-id", Usage: "Optional context window ID to filter events by"},
 					&cli.StringFlag{Name: "since-event-id", Usage: "Optional event ID to list from. Returns the events after it in sequence order (before it when sort_order is desc)."},
 					&cli.StringFlag{Name: "labels", Usage: "Filters by metadata labels. Comma-separated key=value pairs, e.g. \"env=prod,team=ai\". A resource matches only if every pair matches exactly (AND semantics)."},
+					&cli.StringFlag{Name: "judgement-feedback-id", Usage: "Return only conversation events from the window and inclusive sequence cutoff used to produce this objective's judge feedback."},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
 					if cmd.Args().Len() != 1 {
@@ -1149,7 +1150,7 @@ func objectivesCommand() *cli.Command {
 					&cli.StringFlag{Name: "display", Usage: "Output mode (one of: json, yaml, table, extended)"},
 					&cli.StringFlag{Name: "workspace-id"},
 					&cli.StringFlag{Name: "message", Usage: "Required. The user message to send to the objective."},
-					&cli.BoolFlag{Name: "enqueue", Usage: "When false, the objective must be waiting and the message is sent immediately. When true, a waiting objective still receives the message immediately; an…."},
+					&cli.BoolFlag{Name: "enqueue", Usage: "When false, the objective must be waiting and the message is sent immediately. When true, a waiting or idle objective still receives the message immediately;…."},
 					&cli.StringFlag{Name: "file", Aliases: []string{"f"}, TakesFile: true, Usage: "Whole request body from a YAML/JSON file (or - for stdin); other flags override its values"},
 					&cli.BoolFlag{Name: "dry-run", Usage: "Print the assembled request body (YAML; JSON with --display json) and exit without calling the API"},
 					&cli.BoolFlag{Name: "strict", Usage: "Reject fields the request does not accept in --file and document inputs instead of dropping them with a warning"},

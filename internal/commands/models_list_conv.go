@@ -30,6 +30,9 @@ func ConvertModelsList(cmd *cli.Command, out *ModelsListConversion) error {
 	if cmd.IsSet("query") {
 		values["query"] = cmd.String("query")
 	}
+	if cmd.IsSet("type") {
+		values["type"] = cmd.String("type")
+	}
 	if cmd.IsSet("state") {
 		values["state"] = cmd.String("state")
 	}
